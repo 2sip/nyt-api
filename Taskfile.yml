@@ -1,0 +1,330 @@
+version: '3'
+
+vars:
+  TMPDIR: '{{.HOME}}/.cache/go-tmp'
+  GOCACHE: '{{.HOME}}/.cache/go-build'
+  MCP_SERVER_BIN: './mcp-server/nyt-mcp-server'
+  WEB_SERVER_BIN: './bin/web-server'
+
+env:
+  TMPDIR: '{{.TMPDIR}}'
+  GOCACHE: '{{.GOCACHE}}'
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  # ============================================================================
+  # Setup & Dependencies
+  # ============================================================================
+  
+  setup:
+    desc: Setup development environment (create cache dirs and download dependencies)
+    cmds:
+      - mkdir -p {{.TMPDIR}}
+      - mkdir -p {{.GOCACHE}}
+      - mkdir -p ./bin
+      - task: deps
+
+  deps:
+    desc: Download all Go module dependencies
+    cmds:
+      - go mod download
+      - cd client && go mod download
+      - cd mcp-server && go mod download
+
+  tidy:
+    desc: Tidy all Go modules
+    cmds:
+      - go mod tidy
+      - cd client && go mod tidy
+      - cd mcp-server && go mod tidy
+
+  # ============================================================================
+  # Building
+  # ============================================================================
+
+  build:
+    desc: Build all components (MCP server, web server, example)
+    deps: [build:mcp, build:web, build:example]
+
+  build:mcp:
+    desc: Build the MCP server
+    dir: mcp-server
+    sources:
+      - '**/*.go'
+      - go.mod
+      - go.sum
+    generates:
+      - nyt-mcp-server
+    cmds:
+      - go build -o nyt-mcp-server ./main.go
+
+  build:web:
+    desc: Build the web server
+    dir: cmd/web
+    sources:
+      - '**/*.go'
+      - ../../go.mod
+      - ../../go.sum
+    generates:
+      - ../../bin/web-server
+    cmds:
+      - go build -o ../../bin/web-server ./server.go
+
+  build:example:
+    desc: Build the example application
+    dir: example
+    sources:
+      - '**/*.go'
+      - ../go.mod
+      - ../go.sum
+    generates:
+      - ../bin/example
+    cmds:
+      - go build -o ../bin/example ./main.go
+
+  # ============================================================================
+  # Running Applications
+  # ============================================================================
+
+  run:mcp:
+    desc: Run the MCP server
+    deps: [build:mcp]
+    dir: mcp-server
+    cmds:
+      - ./nyt-mcp-server
+
+  run:web:
+    desc: Run the web server on port 8080
+    deps: [build:web]
+    cmds:
+      - ./bin/web-server
+    env:
+      PORT: '8080'
+
+  run:example:
+    desc: Run the example application (requires NYT_API_KEY env var)
+    deps: [build:example]
+    cmds:
+      - |
+        if [ -z "$NYT_API_KEY" ]; then
+          echo "❌ Error: NYT_API_KEY environment variable not set"
+          echo "Please set it with: export NYT_API_KEY=your-api-key"
+          exit 1
+        fi
+        ./bin/example
+
+  # ============================================================================
+  # Testing
+  # ============================================================================
+
+  test:
+    desc: Run all tests
+    cmds:
+      - ./run_tests.sh all
+
+  test:ratelimiter:
+    desc: Run rate limiter tests only
+    cmds:
+      - ./run_tests.sh ratelimiter
+
+  test:api:
+    desc: Run API client tests only
+    cmds:
+      - ./run_tests.sh api
+
+  test:web:
+    desc: Run web server tests only
+    cmds:
+      - ./run_tests.sh web
+
+  test:mcp:
+    desc: Run MCP server tests
+    dir: mcp-server
+    cmds:
+      - go test -v ./...
+
+  test:client:
+    desc: Run client library tests
+    dir: client
+    cmds:
+      - go test -v ./...
+
+  bench:
+    desc: Run benchmarks
+    cmds:
+      - ./run_tests.sh bench
+
+  coverage:
+    desc: Generate test coverage report
+    cmds:
+      - ./run_tests.sh coverage
+      - echo ""
+      - echo "To view HTML coverage report, run:"
+      - echo "  go tool cover -html=coverage.out"
+
+  coverage:html:
+    desc: Generate and open HTML coverage report
+    deps: [coverage]
+    cmds:
+      - go tool cover -html=coverage.out
+
+  # ============================================================================
+  # Code Quality
+  # ============================================================================
+
+  fmt:
+    desc: Format all Go code
+    cmds:
+      - go fmt ./...
+      - cd client && go fmt ./...
+      - cd mcp-server && go fmt ./...
+
+  vet:
+    desc: Run go vet on all packages
+    cmds:
+      - go vet ./...
+      - cd client && go vet ./...
+      - cd mcp-server && go vet ./...
+
+  lint:
+    desc: Run golangci-lint (requires installation)
+    cmds:
+      - |
+        if command -v golangci-lint >/dev/null 2>&1; then
+          golangci-lint run ./...
+          cd client && golangci-lint run ./...
+          cd mcp-server && golangci-lint run ./...
+        else
+          echo "⚠️  golangci-lint not installed"
+          echo "Install with: brew install golangci-lint"
+          exit 1
+        fi
+
+  check:
+    desc: Run all checks (fmt, vet, test)
+    cmds:
+      - task: fmt
+      - task: vet
+      - task: test
+
+  # ============================================================================
+  # Cleaning
+  # ============================================================================
+
+  clean:
+    desc: Clean build artifacts and cache
+    cmds:
+      - rm -rf ./bin
+      - rm -f ./mcp-server/nyt-mcp-server
+      - rm -f coverage.out
+      - rm -rf {{.TMPDIR}}
+      - rm -rf {{.GOCACHE}}
+      - echo "✅ Cleaned build artifacts and cache"
+
+  clean:all:
+    desc: Clean everything including Go module cache
+    deps: [clean]
+    cmds:
+      - go clean -modcache
+      - echo "✅ Cleaned all caches"
+
+  # ============================================================================
+  # Git & GitHub
+  # ============================================================================
+
+  git:status:
+    desc: Show git status
+    cmds:
+      - git status
+
+  git:add:
+    desc: Stage all changes
+    cmds:
+      - git add .
+      - git status
+
+  git:commit:
+    desc: Commit staged changes (usage - task git:commit -- "commit message")
+    cmds:
+      - |
+        if [ -z "{{.CLI_ARGS}}" ]; then
+          echo "❌ Error: Commit message required"
+          echo "Usage: task git:commit -- \"your commit message\""
+          exit 1
+        fi
+        git commit -m "{{.CLI_ARGS}}"
+
+  git:push:
+    desc: Push to remote repository
+    cmds:
+      - git push
+
+  git:pull:
+    desc: Pull from remote repository
+    cmds:
+      - git pull
+
+  # ============================================================================
+  # Documentation
+  # ============================================================================
+
+  docs:
+    desc: Open all documentation files
+    cmds:
+      - echo "📚 Documentation files:"
+      - echo "  - README.md - Main project documentation"
+      - echo "  - DESIGN.md - Architecture and design decisions"
+      - echo "  - HOWTO.md - How-to guides"
+      - echo "  - TESTING.md - Testing guide"
+      - echo "  - TROUBLESHOOTING.md - Common issues and solutions"
+      - echo "  - mcp-server/README.md - MCP server documentation"
+      - echo "  - cmd/web/README.md - Web interface documentation"
+
+  # ============================================================================
+  # Development Helpers
+  # ============================================================================
+
+  dev:mcp:
+    desc: Development mode for MCP server (rebuild on changes)
+    cmds:
+      - |
+        echo "🔄 Development mode: MCP server"
+        echo "Watching for changes..."
+        if command -v fswatch >/dev/null 2>&1; then
+          fswatch -o mcp-server/**/*.go | xargs -n1 -I{} task build:mcp run:mcp
+        else
+          echo "⚠️  fswatch not installed. Install with: brew install fswatch"
+          echo "Running server once..."
+          task run:mcp
+        fi
+
+  dev:web:
+    desc: Development mode for web server (rebuild on changes)
+    cmds:
+      - |
+        echo "🔄 Development mode: Web server"
+        echo "Watching for changes..."
+        if command -v fswatch >/dev/null 2>&1; then
+          fswatch -o cmd/web/**/*.go | xargs -n1 -I{} task build:web run:web
+        else
+          echo "⚠️  fswatch not installed. Install with: brew install fswatch"
+          echo "Running server once..."
+          task run:web
+        fi
+
+  install:tools:
+    desc: Install recommended development tools
+    cmds:
+      - |
+        echo "📦 Installing development tools..."
+        if command -v brew >/dev/null 2>&1; then
+          brew install golangci-lint fswatch
+        else
+          echo "⚠️  Homebrew not found. Please install tools manually:"
+          echo "  - golangci-lint: https://golangci-lint.run/usage/install/"
+          echo "  - fswatch: https://github.com/emcrisostomo/fswatch"
+        fi
