@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NY Times Article Search</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗞️ NY Times Article Search</h1>
+            <p class="subtitle">Search articles from 1851 to present</p>
+        </header>
+
+        <!-- API Key Configuration -->
+        <section class="api-key-section">
+            <h2>🔑 API Key Configuration</h2>
+            <div class="key-options">
+                <div class="key-option">
+                    <input type="radio" id="key-manual" name="key-source" value="manual" checked>
+                    <label for="key-manual">
+                        <strong>Enter API Key</strong>
+                        <span class="option-desc">Type your API key directly</span>
+                    </label>
+                </div>
+                <div class="key-option">
+                    <input type="radio" id="key-file" name="key-source" value="file">
+                    <label for="key-file">
+                        <strong>Upload Key File</strong>
+                        <span class="option-desc">Upload a .txt or .key file</span>
+                    </label>
+                </div>
+                <div class="key-option">
+                    <input type="radio" id="key-env" name="key-source" value="env">
+                    <label for="key-env">
+                        <strong>Use Environment Variable</strong>
+                        <span class="option-desc" id="env-status">Checking...</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Manual Key Input -->
+            <div id="manual-key-input" class="key-input-section">
+                <input type="password" id="api-key" placeholder="Enter your NY Times API key" autocomplete="off">
+                <button type="button" id="toggle-key-visibility" class="btn-secondary">👁️ Show</button>
+            </div>
+
+            <!-- File Upload -->
+            <div id="file-key-input" class="key-input-section" style="display: none;">
+                <input type="file" id="key-file-input" accept=".txt,.key">
+                <div id="file-status" class="file-status"></div>
+            </div>
+
+            <!-- Environment Variable Status -->
+            <div id="env-key-input" class="key-input-section" style="display: none;">
+                <div class="env-info">
+                    <p>✅ Using <code>NYT_API_KEY</code> environment variable</p>
+                    <p class="hint">The server will use the API key from the environment</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search Form -->
+        <section class="search-section">
+            <h2>🔍 Search Articles</h2>
+            <form id="search-form">
+                <div class="form-group">
+                    <label for="query">Search Query</label>
+                    <input type="text" id="query" placeholder="e.g., climate change, technology, politics" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="begin-date">Start Date (optional)</label>
+                        <input type="date" id="begin-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="end-date">End Date (optional)</label>
+                        <input type="date" id="end-date">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="filter-query">Filter Query (optional)</label>
+                    <input type="text" id="filter-query" placeholder='e.g., news_desk:("Technology" "Science")'>
+                    <span class="hint">Use Lucene syntax for advanced filtering</span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="sort">Sort By</label>
+                        <select id="sort">
+                            <option value="relevance">Relevance</option>
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="page">Page</label>
+                        <input type="number" id="page" value="0" min="0" max="100">
+                    </div>
+                </div>
+
+                <button type="submit" id="search-btn" class="btn-primary">Search</button>
+            </form>
+        </section>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Searching articles...</p>
+        </div>
+
+        <!-- Error Display -->
+        <div id="error" class="error" style="display: none;"></div>
+
+        <!-- Results Section -->
+        <section id="results-section" class="results-section" style="display: none;">
+            <h2>📰 Search Results</h2>
+            <div id="results-meta" class="results-meta"></div>
+            <div id="results" class="results"></div>
+            <div id="pagination" class="pagination"></div>
+        </section>
+    </div>
+
+    <footer>
+        <p>Powered by <a href="https://developer.nytimes.com/" target="_blank">NY Times Article Search API</a></p>
+        <p class="rate-limit-info">Rate Limit: 10 calls/minute, 4000 calls/day (automatically handled)</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

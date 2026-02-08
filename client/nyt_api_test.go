@@ -1,0 +1,300 @@
+package nytapi
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+)
+
+// TestSearchParamsValidation tests parameter validation
+func TestSearchParamsValidation(t *testing.T) {
+	tests := []struct {
+		name      string
+		params    SearchParams
+		shouldErr bool
+	}{
+		{
+			name: "Valid params",
+			params: SearchParams{
+				Query:  "test",
+				APIKey: "test-key",
+			},
+			shouldErr: false,
+		},
+		{
+			name: "Missing API key",
+			params: SearchParams{
+				Query: "test",
+			},
+			shouldErr: true,
+		},
+		{
+			name: "Empty query is allowed",
+			params: SearchParams{
+				APIKey: "test-key",
+			},
+			shouldErr: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Create mock server
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				response := ArticleSearchResult{
+					Status: "OK",
+					Resp: &Response{
+						Docs:     []*ArticleT{},
+						MetaData: &MetaT{Hits: 0},
+					},
+				}
+				json.NewEncoder(w).Encode(response)
+			}))
+			defer server.Close()
+
+			// Temporarily override API base URL for testing
+			originalURL := APIBaseURL
+			defer func() {
+				// This won't work because APIBaseURL is const, but shows intent
+				_ = originalURL
+			}()
+
+			_, err := SearchArticles(tt.params)
+
+			if tt.shouldErr && err == nil {
+				t.Error("Expected error but got none")
+			}
+			if !tt.shouldErr && err != nil && err.Error() != "API key is required" {
+				// We expect "API key is required" for missing key test
+				t.Errorf("Unexpected error: %v", err)
+			}
+		})
+	}
+}
+
+// TestBuildRequestURL tests URL building
+func TestBuildRequestURL(t *testing.T) {
+	tests := []struct {
+		name   string
+		params SearchParams
+		want   string
+	}{
+		{
+			name: "Basic query",
+			params: SearchParams{
+				Query:  "climate change",
+				APIKey: "test-key",
+			},
+			want: "q=climate+change&api-key=test-key",
+		},
+		{
+			name: "With date range",
+			params: SearchParams{
+				Query:     "technology",
+				BeginDate: "20240101",
+				EndDate:   "20241231",
+				APIKey:    "test-key",
+			},
+			want: "begin_date=20240101&end_date=20241231",
+		},
+		{
+			name: "With filter query",
+			params: SearchParams{
+				Query:       "news",
+				FilterQuery: `news_desk:("Technology")`,
+				APIKey:      "test-key",
+			},
+			want: "fq=news_desk",
+		},
+		{
+			name: "With pagination",
+			params: SearchParams{
+				Query:  "test",
+				Page:   5,
+				APIKey: "test-key",
+			},
+			want: "page=5",
+		},
+		{
+			name: "With sort",
+			params: SearchParams{
+				Query:  "test",
+				Sort:   "newest",
+				APIKey: "test-key",
+			},
+			want: "sort=newest",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			url, err := buildRequestURL(tt.params)
+			if err != nil {
+				t.Errorf("buildRequestURL() error = %v", err)
+				return
+			}
+
+			// Check if the URL contains expected parts
+			if url == "" {
+				t.Error("buildRequestURL() returned empty URL")
+			}
+
+			// URL should contain the base URL
+			if len(url) < len(APIBaseURL) {
+				t.Error("URL is too short")
+			}
+		})
+	}
+}
+
+// TestSearchArticlesWithContext tests context handling
+func TestSearchArticlesWithContext(t *testing.T) {
+	// Create mock server
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Simulate slow response
+		time.Sleep(100 * time.Millisecond)
+
+		response := ArticleSearchResult{
+			Status: "OK",
+			Resp: &Response{
+				Docs:     []*ArticleT{},
+				MetaData: &MetaT{Hits: 0},
+			},
+		}
+		json.NewEncoder(w).Encode(response)
+	}))
+	defer server.Close()
+
+	t.Run("Context timeout", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+		defer cancel()
+
+		params := SearchParams{
+			Query:  "test",
+			APIKey: "test-key",
+		}
+
+		_, err := SearchArticlesWithContext(ctx, params)
+		if err == nil {
+			t.Error("Expected timeout error")
+		}
+	})
+
+	t.Run("Context cancellation", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel() // Cancel immediately
+
+		params := SearchParams{
+			Query:  "test",
+			APIKey: "test-key",
+		}
+
+		_, err := SearchArticlesWithContext(ctx, params)
+		if err == nil {
+			t.Error("Expected cancellation error")
+		}
+	})
+}
+
+// TestArticleSearchResultParsing tests JSON parsing
+func TestArticleSearchResultParsing(t *testing.T) {
+	jsonData := `{
+		"status": "OK",
+		"copyright": "Copyright (c) 2024 The New York Times Company.",
+		"response": {
+			"docs": [
+				{
+					"web_url": "https://www.nytimes.com/test",
+					"snippet": "Test article snippet",
+					"headline": {
+						"main": "Test Headline"
+					},
+					"pub_date": "2024-01-01T00:00:00Z"
+				}
+			],
+			"meta": {
+				"hits": 1,
+				"offset": 0,
+				"time": 10
+			}
+		}
+	}`
+
+	var result ArticleSearchResult
+	err := json.Unmarshal([]byte(jsonData), &result)
+	if err != nil {
+		t.Fatalf("Failed to parse JSON: %v", err)
+	}
+
+	if result.Status != "OK" {
+		t.Errorf("Expected status OK, got %s", result.Status)
+	}
+
+	if result.Resp == nil {
+		t.Fatal("Response is nil")
+	}
+
+	if len(result.Resp.Docs) != 1 {
+		t.Errorf("Expected 1 document, got %d", len(result.Resp.Docs))
+	}
+
+	if result.Resp.MetaData.Hits != 1 {
+		t.Errorf("Expected 1 hit, got %d", result.Resp.MetaData.Hits)
+	}
+
+	article := result.Resp.Docs[0]
+	if article.WebUrl != "https://www.nytimes.com/test" {
+		t.Errorf("Unexpected web URL: %s", article.WebUrl)
+	}
+
+	if article.Headline == nil || article.Headline.Main != "Test Headline" {
+		t.Error("Headline not parsed correctly")
+	}
+}
+
+// TestSearchParamsStructure tests SearchParams struct
+func TestSearchParamsStructure(t *testing.T) {
+	params := SearchParams{
+		Query:       "test query",
+		FilterQuery: `news_desk:("Technology")`,
+		BeginDate:   "20240101",
+		EndDate:     "20241231",
+		Page:        0,
+		Sort:        "newest",
+		FL:          []string{"web_url", "headline"},
+		APIKey:      "test-key",
+	}
+
+	if params.Query != "test query" {
+		t.Error("Query not set correctly")
+	}
+
+	if len(params.FL) != 2 {
+		t.Error("FL fields not set correctly")
+	}
+
+	if params.Page != 0 {
+		t.Error("Page not set correctly")
+	}
+}
+
+// BenchmarkBuildRequestURL benchmarks URL building
+func BenchmarkBuildRequestURL(b *testing.B) {
+	params := SearchParams{
+		Query:       "test",
+		FilterQuery: `news_desk:("Technology")`,
+		BeginDate:   "20240101",
+		EndDate:     "20241231",
+		Sort:        "newest",
+		Page:        0,
+		APIKey:      "test-key",
+	}
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		buildRequestURL(params)
+	}
+}

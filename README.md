@@ -1,0 +1,229 @@
+# NY Times Article Search API - Go Client
+
+A Go client library for the New York Times Article Search API.
+
+## Features
+
+- Search NY Times articles from 1851 to present
+- **Built-in rate limiting** - Automatically respects API limits (10 calls/min, 4000 calls/day)
+- **Context support** - Cancellation and timeout support via context
+- **Web interface** - Modern web UI for easy searching
+- Support for all API parameters:
+  - Keyword search (`q`)
+  - Filter queries with Lucene syntax (`fq`)
+  - Date range filtering (`begin_date`, `end_date`)
+  - Pagination (up to 100 pages)
+  - Sorting (newest, oldest, relevance)
+  - Field selection (`fl`)
+- Comprehensive error handling
+- Type-safe response structures
+
+## Installation
+
+```bash
+go get tsp/nyt_api
+```
+
+## Getting an API Key
+
+1. Visit the [NY Times Developer Portal](https://developer.nytimes.com/)
+2. Create an account or sign in
+3. Register your application
+4. Copy your API key
+
+## Usage
+
+### Option 1: Web Interface (Easiest)
+
+The easiest way to use the API is through the web interface:
+
+```bash
+cd cmd/web
+go run server.go
+# Or use the startup script:
+./start.sh
+```
+
+Then open `http://localhost:8080` in your browser.
+
+The web interface provides three options for your API key:
+1. **Enter directly** - Type your API key in the web form
+2. **Upload file** - Upload a `.txt` or `.key` file containing your key
+3. **Environment variable** - Set `NYT_API_KEY` before starting the server
+
+See [cmd/web/README.md](cmd/web/README.md) for detailed instructions.
+
+### Option 2: Go Library
+
+### Basic Search
+
+```go
+package main
+
+import (
+    "fmt"
+    "log"
+    "tsp/nyt_api"
+)
+
+func main() {
+    params := nytapi.SearchParams{
+        Query:  "climate change",
+        APIKey: "your-api-key-here",
+        Sort:   "newest",
+        Page:   0,
+    }
+
+    result, err := nytapi.SearchArticles(params)
+```
+
+### Using Context for Cancellation
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+
+params := nytapi.SearchParams{
+    Query:  "climate change",
+    APIKey: "your-api-key",
+}
+
+result, err := nytapi.SearchArticlesWithContext(ctx, params)
+```
+
+### Rate Limiting
+
+The client **automatically handles rate limiting** for you! No need to manually throttle requests.
+
+```go
+// Make multiple requests - rate limiter handles throttling automatically
+for _, topic := range []string{"sports", "politics", "science"} {
+    params := nytapi.SearchParams{
+        Query:  topic,
+        APIKey: "your-api-key",
+    }
+    result, err := nytapi.SearchArticles(params)
+    // Rate limiter ensures we don't exceed 10 calls/min
+}
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    for _, article := range result.Resp.Docs {
+        if article.Headline != nil {
+            fmt.Println(article.Headline.Main)
+        }
+        fmt.Println(article.WebUrl)
+    }
+}
+```
+
+### Search with Date Range
+
+```go
+params := nytapi.SearchParams{
+    Query:     "technology",
+    BeginDate: "20240101",  // YYYYMMDD format
+    EndDate:   "20240131",
+    APIKey:    "your-api-key-here",
+    Sort:      "newest",
+}
+
+result, err := nytapi.SearchArticles(params)
+```
+
+### Search with Filters
+
+Use Lucene syntax for advanced filtering:
+
+```go
+params := nytapi.SearchParams{
+    Query:       "artificial intelligence",
+    FilterQuery: `news_desk:("Technology" "Business")`,
+    APIKey:      "your-api-key-here",
+}
+
+result, err := nytapi.SearchArticles(params)
+```
+
+#### Common Filter Examples
+
+- Filter by source: `fq=source:("The New York Times")`
+- Filter by news desk: `fq=news_desk:("Sports" "Foreign")`
+- Filter by location: `fq=glocations:("NEW YORK CITY")`
+- Combine filters: `fq=news_desk:("Sports") AND glocations:("NEW YORK CITY")`
+
+### Pagination
+
+The API returns a maximum of 10 results per request. Use pagination to get more:
+
+```go
+// Get results 11-20
+params := nytapi.SearchParams{
+    Query:  "climate change",
+    APIKey: "your-api-key-here",
+    Page:   1,  // 0-based, max 100 pages (1000 results total)
+}
+```
+
+### Select Specific Fields
+
+Reduce response size by requesting only needed fields:
+
+```go
+params := nytapi.SearchParams{
+    Query:  "technology",
+    APIKey: "your-api-key-here",
+    FL:     []string{"web_url", "headline", "pub_date", "snippet"},
+}
+```
+
+## API Rate Limits
+
+- **10 calls per minute**
+- **4,000 calls per day**
+
+**The client automatically handles rate limiting** using a token bucket algorithm. You don't need to manually add delays or track request counts - just make your API calls and the rate limiter will ensure you stay within limits.
+
+If you need to cancel a request that's waiting for rate limit tokens, use `SearchArticlesWithContext` with a context that has a timeout or can be cancelled.
+
+## Response Structure
+
+The API returns an `ArticleSearchResult` containing:
+
+- `Status`: API response status
+- `Copyright`: Copyright information
+- `Resp.Docs`: Array of articles
+- `Resp.MetaData.Hits`: Total number of matching articles
+- `Resp.MetaData.Offset`: Current offset
+- `Resp.MetaData.Time`: Response time in milliseconds
+
+Each article includes:
+
+- `WebUrl`: Article URL
+- `Snippet`: Article excerpt
+- `Headline`: Headline information
+- `PubDate`: Publication date
+- `Byline`: Author information
+- `Keywords`: Associated keywords
+- `Media`: Multimedia content
+- And more...
+
+## Example
+
+See the [example/main.go](example/main.go) file for complete usage examples.
+
+To run the example:
+
+```bash
+export NYT_API_KEY="your-api-key-here"
+go run example/main.go
+```
+
+## Documentation
+
+For complete API documentation, visit the [NY Times Developer Portal](https://developer.nytimes.com/docs/articlesearch-product/1/overview).
+
+## License
+
+This is a client library for the NY Times API. Please review the [NY Times API Terms of Service](https://developer.nytimes.com/terms) for usage guidelines.
