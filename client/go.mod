@@ -1,4 +1,4 @@
-module tsp/nyt_api/client
+module nyt_api/client
 
 go 1.25.7
 

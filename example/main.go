@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	nytapi "tsp/nyt_api/client"
+	nytapi "nyt_api/client"
 )
 
 func main() {

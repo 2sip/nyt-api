@@ -60,7 +60,7 @@ tasks:
     generates:
       - nyt-mcp-server
     cmds:
-      - go build -o nyt-mcp-server ./main.go
+      - go build -o nyt-mcp-server .
 
   build:web:
     desc: Build the web server

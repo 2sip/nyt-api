@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	nytapi "tsp/nyt_api/client"
-	"tsp/nyt_api/mcp-server/cache"
+	nytapi "nyt_api/client"
+	"nyt_api/mcp-server/cache"
 )
 
 // NYTClient wraps the NY Times API client with caching and rate limiting

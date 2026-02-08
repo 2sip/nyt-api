@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	nytapi "tsp/nyt_api/client"
+	nytapi "nyt_api/client"
 )
 
 // SearchRequest represents the JSON request from the frontend

@@ -6,7 +6,7 @@ import (
 	"log"
 	"sync"
 
-	"tsp/nyt_api/mcp-server/cache"
+	"nyt_api/mcp-server/cache"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
