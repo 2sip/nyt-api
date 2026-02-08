@@ -1,3 +1,22 @@
+<!--
+Copyright (C) 2026 2sip <https://github.com/2sip>
+
+This file is part of nyt-api.
+
+nyt-api is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+nyt-api is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+-->
+
 # NY Times Article Search - How To Use
 
 This guide shows you how to use the NY Times Article Search API through three different interfaces: the MCP Server, Web Interface, and Command Line.
