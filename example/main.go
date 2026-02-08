@@ -23,7 +23,7 @@ import (
 	"os"
 	"time"
 
-	nytapi "nyt_api/client"
+	nytapi "nyt_api/api"
 )
 
 func main() {

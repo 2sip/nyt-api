@@ -250,7 +250,7 @@ import (
     "log"
     "os"
     
-    nytapi "tsp/nyt_api/client"
+    nytapi "nyt_api/api"
 )
 
 func main() {

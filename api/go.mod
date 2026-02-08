@@ -1,4 +1,4 @@
-module nyt_api/client
+module nyt_api/api
 
 go 1.25.7
 

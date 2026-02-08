@@ -4,7 +4,7 @@ go 1.25.7
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.2.0
-	nyt_api/client v0.0.0-00010101000000-000000000000
+	nyt_api/api v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -14,4 +14,4 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace nyt_api/client => ../client
+replace nyt_api/api => ../api

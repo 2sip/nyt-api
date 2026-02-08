@@ -22,7 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	nytapi "nyt_api/client"
+	nytapi "nyt_api/api"
 	"nyt_api/mcp-server/cache"
 )
 

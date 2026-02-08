@@ -66,7 +66,7 @@ This document describes the architecture and design decisions for the NY Times A
         └─────────────────┴──────────────────┴──────────────────┘
                                  ▼
                       ┌─────────────────────┐
-                      │  client/ Module     │
+                      │  api/ Module        │
                       │ ┌─────────────────┐ │
                       │ │ SearchArticles  │ │
                       │ │   + Context     │ │
@@ -104,20 +104,20 @@ The project is organized into **separate Go modules** for modularity and indepen
 - **Components**: Web server, example CLI, shared utilities
 - **Dependencies**: Uses client module via regular import
 
-### 2. Client Module (`tsp/nyt_api/client`)
+### 2. API Module (`nyt_api/api`)
 - **Purpose**: Reusable NY Times API client library
-- **Location**: `/Users/tsp/go/src/tsp/nyt_api/client/`
+- **Location**: `/Users/tsp/go/src/nyt_api/api/`
 - **Components**: API client, rate limiter, data models
 - **Dependencies**: `golang.org/x/time` for rate limiting
 - **Independence**: Can be used standalone in any Go project
 
-### 3. MCP Server Module (`tsp/nyt_api/mcp-server`)
+### 3. MCP Server Module (`nyt_api/mcp-server`)
 - **Purpose**: Model Context Protocol server for AI integration
-- **Location**: `/Users/tsp/go/src/tsp/nyt_api/mcp-server/`
+- **Location**: `/Users/tsp/go/src/nyt_api/mcp-server/`
 - **Components**: MCP server, LRU cache, configuration
 - **Dependencies**: 
   - `github.com/modelcontextprotocol/go-sdk` for MCP protocol
-  - `tsp/nyt_api/client` (via replace directive)
+  - `nyt_api/api` (via replace directive)
 - **Distribution**: Standalone binary for MCP hosts
 
 ### Module Dependency Graph
@@ -125,13 +125,13 @@ The project is organized into **separate Go modules** for modularity and indepen
 ```
 ┌──────────────────┐
 │  Root Module     │
-│  tsp/nyt_api     │
+│  nyt_api         │
 └────────┬─────────┘
          │ imports
          ▼
 ┌──────────────────┐     ┌──────────────────────┐
-│  Client Module   │◄────│  MCP Server Module   │
-│  .../client      │     │  .../mcp-server      │
+│  API Module      │◄────│  MCP Server Module   │
+│  .../api         │     │  .../mcp-server      │
 └──────────────────┘     └──────────────────────┘
          │                        │
          │                        │ replace directive
@@ -487,10 +487,10 @@ module tsp/nyt_api/mcp-server
 
 require (
     github.com/modelcontextprotocol/go-sdk v1.2.0
-    tsp/nyt_api/client v0.0.0
+    nyt_api/api v0.0.0
 )
 
-replace tsp/nyt_api/client => ../client
+replace nyt_api/api => ../api
 ```
 
 **Benefits**:

@@ -27,7 +27,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	nytapi "nyt_api/client"
+	nytapi "nyt_api/api"
 )
 
 // SearchRequest represents the JSON request from the frontend
