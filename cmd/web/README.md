@@ -44,7 +44,7 @@ Register for a free API key at [developer.nytimes.com](https://developer.nytimes
 ### 2. Start the Server
 
 ```bash
-cd /Users/tsp/go/src/tsp/nyt_api/web
+cd /Users/tsp/go/src/nyt_api/cmd/web
 go run server.go
 ```
 

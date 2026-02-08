@@ -83,7 +83,7 @@ Tests for the web server endpoints:
 
 ```bash
 # From the project root
-cd /Users/tsp/go/src/tsp/nyt_api
+cd /Users/tsp/go/src/nyt_api
 
 # Run all tests
 go test ./...
@@ -251,5 +251,5 @@ $ go test -v ./...
 --- PASS: TestWaitForRateLimitSuccess (0.00s)
 ...
 PASS
-ok      tsp/nyt_api     2.456s
+ok      nyt_api     2.456s
 ```

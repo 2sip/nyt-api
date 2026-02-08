@@ -118,7 +118,7 @@ package main
 
 import (
     "fmt"
-    "tsp/nyt_api"
+    "nyt_api"
 )
 
 func main() {

@@ -98,9 +98,9 @@ This document describes the architecture and design decisions for the NY Times A
 
 The project is organized into **separate Go modules** for modularity and independent versioning:
 
-### 1. Root Module (`tsp/nyt_api`)
+### 1. Root Module (`nyt_api`)
 - **Purpose**: Web application and example programs
-- **Location**: `/Users/tsp/go/src/tsp/nyt_api/`
+- **Location**: `/Users/tsp/go/src/nyt_api/`
 - **Components**: Web server, example CLI, shared utilities
 - **Dependencies**: Uses client module via regular import
 
@@ -483,7 +483,7 @@ The MCP server uses the client module as a dependency:
 
 **go.mod**:
 ```go
-module tsp/nyt_api/mcp-server
+module nyt_api/mcp-server
 
 require (
     github.com/modelcontextprotocol/go-sdk v1.2.0

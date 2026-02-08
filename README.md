@@ -40,7 +40,7 @@ A Go client library for the New York Times Article Search API.
 ## Installation
 
 ```bash
-go get tsp/nyt_api
+go get nyt_api
 ```
 
 ## Getting an API Key
@@ -82,7 +82,7 @@ package main
 import (
     "fmt"
     "log"
-    "tsp/nyt_api"
+    "nyt_api"
 )
 
 func main() {
