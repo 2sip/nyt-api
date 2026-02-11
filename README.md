@@ -246,3 +246,39 @@ For complete API documentation, visit the [NY Times Developer Portal](https://de
 ## License
 
 This is a client library for the NY Times API. Please review the [NY Times API Terms of Service](https://developer.nytimes.com/terms) for usage guidelines.
+## Deployment
+
+### Docker
+
+This project includes Dockerfiles for both the MCP Server and the Web Server. Images are automatically built and pushed to the [GitHub Container Registry (GHCR)](https://github.com/2sip/nyt-api/pkgs/container/nyt-api-mcp) on every push to `master`.
+
+#### 1. Pulling Images
+```bash
+# MCP Server
+docker pull ghcr.io/2sip/nyt-api-mcp:latest
+
+# Web Server
+docker pull ghcr.io/2sip/nyt-api-web:latest
+```
+
+#### 2. Running the MCP Server
+```bash
+docker run -i --rm \
+  -e NYT_API_KEY="your-api-key" \
+  ghcr.io/2sip/nyt-api-mcp:latest
+```
+
+#### 3. Running the Web Server
+```bash
+docker run -d --rm \
+  -p 8080:8080 \
+  -e NYT_API_KEY="your-api-key" \
+  ghcr.io/2sip/nyt-api-web:latest
+```
+
+### CI/CD Pipeline
+
+A GitHub Actions workflow (`.github/workflows/ci-cd.yml`) handles:
+- **Testing**: Runs `go test ./...` on every push and PR.
+- **Building**: Builds multi-arch Docker images.
+- **Publishing**: Pushes images to GHCR (only on `master`).
