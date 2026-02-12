@@ -113,26 +113,28 @@ type Facet struct {
 	facets []string
 }
 
-// LegacyT contains legacy image size information for multimedia content.
-type LegacyT struct {
-	Xlarge       string `json:"xlarge,omitempty"`
-	Xlargewidth  string `json:"xlargewidth,omitempty"`
-	Xlargeheight string `json:"xlargeheight,omitempty"`
-}
-
 // MultiMediaT represents multimedia content associated with an article.
 // This includes images, videos, and other media with their metadata.
+// Simplified per API spec (Sep 2025).
 type MultiMediaT struct {
-	Rank     int      `json:"rank,omitempty"`
-	SubType  string   `json:"subtype,omitempty"`
-	Caption  string   `json:"caption,omitempty"`
-	Credit   string   `json:"credit,omitempty"`
-	Type     string   `json:"type,omitempty"`
-	URI      string   `json:"uri,omitempty"`
-	Height   int      `json:"height,omitempty"`
-	Width    int      `json:"width,omitempty"`
-	Legacy   *LegacyT `json:"legacy,omitempty"`
-	CropName string   `json:"crop_name,omitempty"`
+	Rank      int     `json:"rank,omitempty"`
+	SubType   string  `json:"subtype,omitempty"`
+	Caption   string  `json:"caption,omitempty"`
+	Credit    string  `json:"credit,omitempty"`
+	Type      string  `json:"type,omitempty"`
+	URL       string  `json:"url,omitempty"`
+	Height    int     `json:"height,omitempty"`
+	Width     int     `json:"width,omitempty"`
+	Default   *ImageT `json:"default,omitempty"`
+	Thumbnail *ImageT `json:"thumbnail,omitempty"` // Corrected spelling based on live API
+	CropName  string  `json:"crop_name,omitempty"`
+}
+
+// ImageT represents an image asset with its dimensions and URL.
+type ImageT struct {
+	URL    string `json:"url,omitempty"`
+	Height int    `json:"height,omitempty"`
+	Width  int    `json:"width,omitempty"`
 }
 
 // HeadlineT contains various headline formats for an article.
@@ -150,7 +152,7 @@ type HeadlineT struct {
 type KeywordT struct {
 	Name  string `json:"name,omitempty"`
 	Value string `json:"value,omitempty"`
-	Rank  string `json:"rank,omitempty"`
+	Rank  int    `json:"rank,omitempty"`
 	Major string `json:"major,omitempty"`
 }
 
@@ -178,10 +180,10 @@ type BylineT struct {
 type ArticleT struct {
 	WebUrl         string         `json:"web_url,omitempty"`
 	Snippet        string         `json:"snippet,omitempty"`
-	PrintPage      int            `json:"print_page,omitempty"`
+	PrintPage      string         `json:"print_page,omitempty"`
 	PrintSection   string         `json:"print_section,omitempty"`
 	Source         string         `json:"source,omitempty"`
-	Media          []*MultiMediaT `json:"multimedia,omitempty"`
+	Media          *MultiMediaT   `json:"multimedia,omitempty"`
 	Headline       *HeadlineT     `json:"headline,omitempty"`
 	Keywords       []*KeywordT    `json:"keywords,omitempty"`
 	PubDate        string         `json:"pub_date,omitempty"`
@@ -249,7 +251,7 @@ type Response struct {
 	Docs []*ArticleT `json:"docs,omitempty"`
 
 	// MetaData contains metadata about the search results.
-	MetaData *MetaT `json:"meta,omitempty"`
+	MetaData *MetaT `json:"metadata,omitempty"`
 }
 
 // MetaT contains metadata about the search results.

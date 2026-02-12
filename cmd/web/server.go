@@ -18,9 +18,11 @@
 package main
 
 import (
+	"embed"
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -29,6 +31,9 @@ import (
 
 	nytapi "nyt_api/api"
 )
+
+//go:embed static/*
+var staticFiles embed.FS
 
 // SearchRequest represents the JSON request from the frontend
 type SearchRequest struct {
@@ -48,9 +53,14 @@ type ErrorResponse struct {
 }
 
 func main() {
-	// Serve static files (HTML, CSS, JS)
-	fs := http.FileServer(http.Dir("./static"))
-	http.Handle("/", fs)
+	// Serve static files (HTML, CSS, JS) from embedded FS
+	// Access the "static" subdirectory within the embedded FS
+	staticFS, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	http.Handle("/", http.FileServer(http.FS(staticFS)))
 
 	// API endpoints
 	http.HandleFunc("/api/search", handleSearch)
