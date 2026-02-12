@@ -1,3 +1,20 @@
+// Copyright (C) 2026 2sip <https://github.com/2sip>
+//
+// This file is part of nyt-api.
+//
+// nyt-api is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// nyt-api is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+
 // State management
 let currentAPIKey = '';
 let currentKeySource = 'manual';
@@ -179,6 +196,7 @@ async function handleSearch(e) {
         });
         
         const data = await response.json();
+        console.log('API Response:', data); // Debugging
         
         if (response.ok) {
             displayResults(data);
@@ -207,9 +225,9 @@ function displayResults(data) {
     resultsSection.style.display = 'block';
     
     // Display metadata
-    const totalHits = data.response.meta?.hits || 0;
-    const offset = data.response.meta?.offset || 0;
-    const responseTime = data.response.meta?.time || 0;
+    const totalHits = data.response.metadata?.hits || 0;
+    const offset = data.response.metadata?.offset || 0;
+    const responseTime = data.response.metadata?.time || 0;
     
     resultsMeta.innerHTML = `
         <strong>${totalHits.toLocaleString()}</strong> articles found 
