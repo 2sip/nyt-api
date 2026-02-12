@@ -53,8 +53,8 @@ type SearchArticlesInput struct {
 // SearchArticlesOutput represents the output from article search
 type SearchArticlesOutput struct {
 	Result    *nytapi.ArticleSearchResult `json:"result"`
-	CacheHit  bool                         `json:"cache_hit"`
-	TotalHits int                          `json:"total_hits"`
+	CacheHit  bool                        `json:"cache_hit"`
+	TotalHits int                         `json:"total_hits"`
 }
 
 // SearchArticles searches for articles with caching
@@ -84,7 +84,7 @@ func (c *NYTClient) SearchArticles(ctx context.Context, input SearchArticlesInpu
 		APIKey:      c.apiKey,
 	}
 
-	result,  err := nytapi.SearchArticlesWithContext(ctx, params)
+	result, err := nytapi.SearchArticlesWithContext(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("NY Times API error: %w", err)
 	}
@@ -113,26 +113,26 @@ func FormatArticles(articles []*nytapi.ArticleT) string {
 	var result string
 	for i, article := range articles {
 		result += fmt.Sprintf("### Article %d\n\n", i+1)
-		
+
 		if article.Headline != nil {
 			result += fmt.Sprintf("**Headline:** %s\n\n", article.Headline.Main)
 		}
-		
+
 		if article.Snippet != "" {
 			result += fmt.Sprintf("**Snippet:** %s\n\n", article.Snippet)
 		}
-		
+
 		if article.WebUrl != "" {
 			result += fmt.Sprintf("**URL:** %s\n\n", article.WebUrl)
 		}
-		
+
 		if article.PubDate != "" {
 			result += fmt.Sprintf("**Published:** %s\n\n", article.PubDate)
 		}
-		
+
 		result += "---\n\n"
 	}
-	
+
 	return result
 }
 

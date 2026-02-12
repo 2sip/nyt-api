@@ -27,15 +27,15 @@ import (
 // TestWorkerPoolConcurrency tests that the worker pool handles concurrent operations
 func TestWorkerPoolConcurrency(t *testing.T) {
 	pool := NewWorkerPool(5)
-	
+
 	const goroutines = 20
 	const operationsPerGoroutine = 10
-	
+
 	var wg sync.WaitGroup
 	completed := make(chan struct{}, goroutines*operationsPerGoroutine)
-	
+
 	start := time.Now()
-	
+
 	for i := 0; i < goroutines; i++ {
 		wg.Add(1)
 		go func() {
@@ -46,30 +46,30 @@ func TestWorkerPoolConcurrency(t *testing.T) {
 					t.Errorf("Failed to acquire worker: %v", err)
 					return
 				}
-				
+
 				// Simulate work
 				time.Sleep(10 * time.Millisecond)
-				
+
 				pool.Release()
 				completed <- struct{}{}
 			}
 		}()
 	}
-	
+
 	wg.Wait()
 	close(completed)
-	
+
 	// Verify all operations completed
 	count := 0
 	for range completed {
 		count++
 	}
-	
+
 	expected := goroutines * operationsPerGoroutine
 	if count != expected {
 		t.Errorf("Expected %d operations, got %d", expected, count)
 	}
-	
+
 	duration := time.Since(start)
 	t.Logf("Completed %d concurrent operations in %v", count, duration)
 }
@@ -77,17 +77,17 @@ func TestWorkerPoolConcurrency(t *testing.T) {
 // TestWorkerPoolContextCancellation tests context cancellation
 func TestWorkerPoolContextCancellation(t *testing.T) {
 	pool := NewWorkerPool(1)
-	
+
 	// Fill the pool
 	ctx1 := context.Background()
 	if err := pool.Acquire(ctx1); err != nil {
 		t.Fatalf("Failed to acquire worker: %v", err)
 	}
-	
+
 	// Try to acquire with cancelled context
 	ctx2, cancel := context.WithCancel(context.Background())
 	cancel() // Cancel immediately
-	
+
 	err := pool.Acquire(ctx2)
 	if err == nil {
 		t.Error("Expected error when acquiring with cancelled context")
@@ -95,7 +95,7 @@ func TestWorkerPoolContextCancellation(t *testing.T) {
 	if err != context.Canceled {
 		t.Errorf("Expected context.Canceled, got %v", err)
 	}
-	
+
 	// Release and verify we can acquire again
 	pool.Release()
 	ctx3 := context.Background()
@@ -108,12 +108,12 @@ func TestWorkerPoolContextCancellation(t *testing.T) {
 // TestStatsTracker tests thread-safe statistics tracking
 func TestStatsTracker(t *testing.T) {
 	tracker := &StatsTracker{}
-	
+
 	const goroutines = 10
 	const operationsPerGoroutine = 100
-	
+
 	var wg sync.WaitGroup
-	
+
 	// Concurrent increments
 	for i := 0; i < goroutines; i++ {
 		wg.Add(1)
@@ -131,30 +131,30 @@ func TestStatsTracker(t *testing.T) {
 			}
 		}()
 	}
-	
+
 	wg.Wait()
-	
+
 	// Verify counts
 	total, success, failed, hits, misses := tracker.GetStats()
-	
+
 	expectedTotal := int64(goroutines * operationsPerGoroutine)
 	if total != expectedTotal {
 		t.Errorf("Expected %d total requests, got %d", expectedTotal, total)
 	}
-	
+
 	expectedSuccess := int64(goroutines * operationsPerGoroutine / 2)
 	if success != expectedSuccess {
 		t.Errorf("Expected %d successful requests, got %d", expectedSuccess, success)
 	}
-	
+
 	if failed != expectedSuccess {
 		t.Errorf("Expected %d failed requests, got %d", expectedSuccess, failed)
 	}
-	
+
 	if hits != expectedSuccess {
 		t.Errorf("Expected %d cache hits, got %d", expectedSuccess, hits)
 	}
-	
+
 	if misses != expectedSuccess {
 		t.Errorf("Expected %d cache misses, got %d", expectedSuccess, misses)
 	}
@@ -163,16 +163,16 @@ func TestStatsTracker(t *testing.T) {
 // TestStatsTrackerConcurrentReads tests concurrent read access
 func TestStatsTrackerConcurrentReads(t *testing.T) {
 	tracker := &StatsTracker{}
-	
+
 	// Set some initial values
 	for i := 0; i < 100; i++ {
 		tracker.IncrementTotalRequests()
 		tracker.IncrementSuccessfulRequests()
 	}
-	
+
 	const readers = 10
 	var wg sync.WaitGroup
-	
+
 	// Concurrent reads
 	for i := 0; i < readers; i++ {
 		wg.Add(1)
@@ -186,7 +186,7 @@ func TestStatsTrackerConcurrentReads(t *testing.T) {
 			}
 		}()
 	}
-	
+
 	wg.Wait()
 }
 
@@ -194,7 +194,7 @@ func TestStatsTrackerConcurrentReads(t *testing.T) {
 func BenchmarkWorkerPoolAcquireRelease(b *testing.B) {
 	pool := NewWorkerPool(10)
 	ctx := context.Background()
-	
+
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		pool.Acquire(ctx)
@@ -205,7 +205,7 @@ func BenchmarkWorkerPoolAcquireRelease(b *testing.B) {
 // BenchmarkStatsTrackerIncrement benchmarks stats increment operations
 func BenchmarkStatsTrackerIncrement(b *testing.B) {
 	tracker := &StatsTracker{}
-	
+
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		tracker.IncrementTotalRequests()
@@ -216,7 +216,7 @@ func BenchmarkStatsTrackerIncrement(b *testing.B) {
 func BenchmarkStatsTrackerReadParallel(b *testing.B) {
 	tracker := &StatsTracker{}
 	tracker.IncrementTotalRequests()
-	
+
 	b.ResetTimer()
 	b.RunParallel(func(pb *testing.PB) {
 		for pb.Next() {

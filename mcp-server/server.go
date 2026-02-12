@@ -30,11 +30,11 @@ import (
 
 // Server holds the MCP server and its dependencies
 type Server struct {
-	mcpServer   *mcp.Server
-	client      *NYTClient
-	config      *Config
-	cache       *cache.LRUCache
-	workerPool  *WorkerPool
+	mcpServer    *mcp.Server
+	client       *NYTClient
+	config       *Config
+	cache        *cache.LRUCache
+	workerPool   *WorkerPool
 	statsTracker *StatsTracker
 }
 
@@ -72,12 +72,12 @@ func (wp *WorkerPool) Release() {
 
 // StatsTracker tracks server statistics thread-safely
 type StatsTracker struct {
-	mu                sync.RWMutex
-	totalRequests     int64
+	mu                 sync.RWMutex
+	totalRequests      int64
 	successfulRequests int64
-	failedRequests    int64
-	cacheHits         int64
-	cacheMisses       int64
+	failedRequests     int64
+	cacheHits          int64
+	cacheMisses        int64
 }
 
 // IncrementTotalRequests increments total request counter
@@ -250,7 +250,7 @@ func (s *Server) handleSearchArticles(
 
 	// Format the results
 	articlesText := FormatArticles(output.Result.Resp.Docs)
-	
+
 	// Add cache hit information
 	cacheInfo := ""
 	if output.CacheHit {
@@ -296,7 +296,7 @@ func (s *Server) handleServerStatsResource(
 	req *mcp.ReadResourceRequest,
 ) (*mcp.ReadResourceResult, error) {
 	total, success, failed, hits, misses := s.statsTracker.GetStats()
-	
+
 	statsJSON := fmt.Sprintf(`{
   "total_requests": %d,
   "successful_requests": %d,
