@@ -43,16 +43,16 @@ func (e *CacheEntry) IsExpired() bool {
 
 // LRUCache is a thread-safe LRU cache with TTL support
 type LRUCache struct {
-	mu         sync.RWMutex
-	maxSize    int
-	ttl        time.Duration
-	items      map[string]*list.Element
-	list       *list.List
-	hits       uint64
-	misses     uint64
-	evictions  uint64
-	stopClean  chan struct{}
-	cleanDone  chan struct{}
+	mu        sync.RWMutex
+	maxSize   int
+	ttl       time.Duration
+	items     map[string]*list.Element
+	list      *list.List
+	hits      uint64
+	misses    uint64
+	evictions uint64
+	stopClean chan struct{}
+	cleanDone chan struct{}
 }
 
 // CacheStats represents cache statistics

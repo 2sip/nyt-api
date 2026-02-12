@@ -128,4 +128,3 @@ func main() {
 
 	fmt.Println("\nNote: The rate limiter ensures we don't exceed 10 requests/minute")
 }
-

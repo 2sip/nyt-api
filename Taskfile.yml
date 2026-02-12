@@ -49,14 +49,14 @@ tasks:
     desc: Download all Go module dependencies
     cmds:
       - go mod download
-      - cd client && go mod download
+      - cd api && go mod download
       - cd mcp-server && go mod download
 
   tidy:
     desc: Tidy all Go modules
     cmds:
       - go mod tidy
-      - cd client && go mod tidy
+      - cd api && go mod tidy
       - cd mcp-server && go mod tidy
 
   # ============================================================================
@@ -166,7 +166,7 @@ tasks:
 
   test:client:
     desc: Run client library tests
-    dir: client
+    dir: api
     cmds:
       - go test -v ./...
 
@@ -197,14 +197,14 @@ tasks:
     desc: Format all Go code
     cmds:
       - go fmt ./...
-      - cd client && go fmt ./...
+      - cd api && go fmt ./...
       - cd mcp-server && go fmt ./...
 
   vet:
     desc: Run go vet on all packages
     cmds:
       - go vet ./...
-      - cd client && go vet ./...
+      - cd api && go vet ./...
       - cd mcp-server && go vet ./...
 
   lint:
@@ -213,7 +213,7 @@ tasks:
       - |
         if command -v golangci-lint >/dev/null 2>&1; then
           golangci-lint run ./...
-          cd client && golangci-lint run ./...
+          cd api && golangci-lint run ./...
           cd mcp-server && golangci-lint run ./...
         else
           echo "⚠️  golangci-lint not installed"
