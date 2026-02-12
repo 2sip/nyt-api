@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# Pre-push hook to run tests and checks before pushing to remote
+
+echo "Running pre-push checks..."
+
+# Check formatting
+echo "Running go fmt check..."
+if [ -n "$(gofmt -l .)" ]; then
+    echo "❌ Error: Code is not formatted. Run 'go fmt ./...' to fix."
+    exit 1
+fi
+
+# Run vet
+echo "Running go vet..."
+if ! go vet ./...; then
+    echo "❌ Error: go vet failed."
+    exit 1
+fi
+
+# Run tests (short mode for speed)
+echo "Running tests..."
+if ! go test -short ./...; then
+    echo "❌ Error: Tests failed."
+    exit 1
+fi
+
+echo "✅ All checks passed. Pushing..."
+exit 0

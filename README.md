@@ -282,3 +282,16 @@ A GitHub Actions workflow (`.github/workflows/ci-cd.yml`) handles:
 - **Testing**: Runs `go test ./...` on every push and PR.
 - **Building**: Builds multi-arch Docker images.
 - **Publishing**: Pushes images to GHCR (only on `master`).
+
+## Development
+
+### Pre-push Hook
+
+To ensure your code passes formatting and tests before pushing, install the pre-push hook:
+
+```bash
+cp githooks/pre-push .git/hooks/pre-push
+chmod +x .git/hooks/pre-push
+```
+
+This will automatically run `go fmt`, `go vet`, and `go test` before every push.
