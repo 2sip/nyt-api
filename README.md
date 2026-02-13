@@ -296,6 +296,17 @@ chmod +x .git/hooks/pre-commit
 
 This will run `go fmt` on your code. If changes are needed, it will format the files and ask you to stage them.
 
+### Post-merge Hook (Dependencies)
+
+To automatically check for dependency updates after a `git pull`, install the post-merge hook:
+
+```bash
+cp githooks/post-merge .git/hooks/post-merge
+chmod +x .git/hooks/post-merge
+```
+
+This will run `go mod download` if `go.mod` has changed.
+
 ### Pre-push Hook
 
 To ensure your code passes formatting and tests before pushing, install the pre-push hook:
