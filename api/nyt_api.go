@@ -178,22 +178,22 @@ type BylineT struct {
 // ArticleT represents a single New York Times article with all its metadata.
 // This is the main data structure returned by the Article Search API.
 type ArticleT struct {
-	WebUrl         string         `json:"web_url,omitempty"`
-	Snippet        string         `json:"snippet,omitempty"`
-	PrintPage      string         `json:"print_page,omitempty"`
-	PrintSection   string         `json:"print_section,omitempty"`
-	Source         string         `json:"source,omitempty"`
-	Media          *MultiMediaT   `json:"multimedia,omitempty"`
-	Headline       *HeadlineT     `json:"headline,omitempty"`
-	Keywords       []*KeywordT    `json:"keywords,omitempty"`
-	PubDate        string         `json:"pub_date,omitempty"`
-	DocumentType   string         `json:"document_type,omitempty"`
-	NewsDesk       string         `json:"news_desk,omitempty"`
-	SectionName    string         `json:"section_name,omitempty"`
-	Byline         *BylineT       `json:"byline,omitempty"`
-	TypeOfMaterial string         `json:"type_of_material,omitempty"`
-	Id             string         `json:"_id,omitempty"`
-	URI            string         `json:"uri,omitempty"`
+	WebUrl         string       `json:"web_url,omitempty"`
+	Snippet        string       `json:"snippet,omitempty"`
+	PrintPage      string       `json:"print_page,omitempty"`
+	PrintSection   string       `json:"print_section,omitempty"`
+	Source         string       `json:"source,omitempty"`
+	Media          *MultiMediaT `json:"multimedia,omitempty"`
+	Headline       *HeadlineT   `json:"headline,omitempty"`
+	Keywords       []*KeywordT  `json:"keywords,omitempty"`
+	PubDate        string       `json:"pub_date,omitempty"`
+	DocumentType   string       `json:"document_type,omitempty"`
+	NewsDesk       string       `json:"news_desk,omitempty"`
+	SectionName    string       `json:"section_name,omitempty"`
+	Byline         *BylineT     `json:"byline,omitempty"`
+	TypeOfMaterial string       `json:"type_of_material,omitempty"`
+	Id             string       `json:"_id,omitempty"`
+	URI            string       `json:"uri,omitempty"`
 }
 
 // SearchParams contains all parameters for the Article Search API request.

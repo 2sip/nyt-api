@@ -32,7 +32,7 @@ func main() {
 	}
 
 	fmt.Println("Verifying NYT API Client...")
-	
+
 	params := nytapi.SearchParams{
 		Query:  "technology",
 		APIKey: apiKey,
@@ -48,7 +48,7 @@ func main() {
 
 	fmt.Printf("Success! Request took %v\n", duration)
 	fmt.Printf("Status: %s\n", result.Status)
-	
+
 	if result.Resp != nil {
 		if result.Resp.MetaData != nil {
 			fmt.Printf("Hits: %d\n", result.Resp.MetaData.Hits)
@@ -56,7 +56,7 @@ func main() {
 			fmt.Println("MetaData is nil")
 		}
 		fmt.Printf("Docs returned: %d\n", len(result.Resp.Docs))
-		
+
 		if len(result.Resp.Docs) > 0 {
 			doc := result.Resp.Docs[0]
 			fmt.Printf("First Article:\n")
@@ -74,11 +74,11 @@ func main() {
 					fmt.Println("  First Keyword is nil")
 				}
 			}
-			
+
 			// Check WordCount type implicitly by printing it (if it was wrong type, earlier Unmarshal would fail, but let's see value)
 			// Wait, WordCount is in ArticleT. Let's see if we can print it.
 			// fmt.Printf("  WordCount: %d\n", doc.WordCount) // assuming it's int in struct
-			
+
 			if doc.Media != nil {
 				fmt.Printf("  Multimedia Caption: %s\n", doc.Media.Caption)
 				if doc.Media.Thumbnail != nil {

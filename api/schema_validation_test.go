@@ -29,8 +29,8 @@ func TestSchemaCompliance(t *testing.T) {
 	// - keywords.rank is an integer
 	// - multimedia structure is simplified (though we need to see what the actual API returns,
 	//   but we are validating against the provided spec).
-    //   Note: The spec has a typo "thumbail", we should check if we need to support it. 
-    //   For now, we follow the spec.
+	//   Note: The spec has a typo "thumbail", we should check if we need to support it.
+	//   For now, we follow the spec.
 	jsonData := `{
   "status": "OK",
   "response": {
@@ -83,18 +83,18 @@ func TestSchemaCompliance(t *testing.T) {
 		t.Fatal("Expected keywords")
 	}
 
-    // This checks if the Rank field (which was string) can hold the int 1.
-    // If struct has Rank string, Unmarshal might fail or we need to check the value.
-    // Actually, if input is `1` (number) and target is `string`, json.Unmarshal fails with:
-    // "json: cannot unmarshal number into Go struct field KeywordT.keywords.rank of type string"
-    // This is the expected failure we are reproducing.
-    
-    // Also check Multimedia
-    if doc.Media == nil {
-        t.Fatal("Expected multimedia")
-    }
-    
-    // Check if we can access the new fields
-    // This part of the test might need compilation fix after we update structs, 
-    // but for now we expect Unmarshal to fail.
+	// This checks if the Rank field (which was string) can hold the int 1.
+	// If struct has Rank string, Unmarshal might fail or we need to check the value.
+	// Actually, if input is `1` (number) and target is `string`, json.Unmarshal fails with:
+	// "json: cannot unmarshal number into Go struct field KeywordT.keywords.rank of type string"
+	// This is the expected failure we are reproducing.
+
+	// Also check Multimedia
+	if doc.Media == nil {
+		t.Fatal("Expected multimedia")
+	}
+
+	// Check if we can access the new fields
+	// This part of the test might need compilation fix after we update structs,
+	// but for now we expect Unmarshal to fail.
 }
