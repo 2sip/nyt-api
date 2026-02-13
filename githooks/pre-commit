@@ -1,0 +1,23 @@
+#!/bin/bash
+
+# Pre-commit hook to automate code formatting
+
+echo "Running pre-commit checks..."
+
+# Check for unformatted files
+files=$(gofmt -l .)
+
+if [ -n "$files" ]; then
+    echo "⚠️  Unformatted files detected:"
+    echo "$files"
+    echo "Formatting files automatically..."
+    
+    # Format the files
+    gofmt -w $files
+    
+    echo "❌ Code was automatically formatted. Please stage the changes (git add) and commit again."
+    exit 1
+fi
+
+echo "✅ Code is formatted. Proceeding with commit..."
+exit 0

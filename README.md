@@ -285,6 +285,17 @@ A GitHub Actions workflow (`.github/workflows/ci-cd.yml`) handles:
 
 ## Development
 
+### Pre-commit Hook (Auto-formatting)
+
+To automatically format your code before committing, install the pre-commit hook:
+
+```bash
+cp githooks/pre-commit .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+This will run `go fmt` on your code. If changes are needed, it will format the files and ask you to stage them.
+
 ### Pre-push Hook
 
 To ensure your code passes formatting and tests before pushing, install the pre-push hook:
