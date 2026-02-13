@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# Post-merge hook to run after a git pull or merge
+
+echo "Running post-merge checks..."
+
+# Check if go.mod or go.sum has changed in the last merge
+changed_files="$(git diff-tree -r --name-only --no-commit-id ORIG_HEAD HEAD)"
+
+if echo "$changed_files" | grep -qE "go.mod|go.sum"; then
+    echo "📦 Dependencies changed. Running 'go mod download'..."
+    go mod download
+    echo "✅ Dependencies updated."
+fi
+
+# Determine if we should rebuild binaries
+if echo "$changed_files" | grep -qE "cmd/|api/|mcp-server/"; then
+    echo "🛠️  Source code changed. It is recommended to rebuild your binaries."
+    echo "   Running 'go build ./...' to update."
+    go build ./...
+    echo "✅ Binaries rebuilt."
+fi
+
+exit 0
