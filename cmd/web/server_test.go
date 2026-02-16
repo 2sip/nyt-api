@@ -292,19 +292,45 @@ func TestSendError(t *testing.T) {
 	}
 }
 
-// TestCORSHeaders tests CORS headers are set correctly
+// TestCORSHeaders tests CORS headers are set correctly for allowed origins
 func TestCORSHeaders(t *testing.T) {
+	// Initialize allowed origins for testing
+	allowedOrigins = []string{"http://localhost:8080", "https://example.com"}
+
+	// Test with allowed origin
 	req := httptest.NewRequest("OPTIONS", "/api/search", nil)
+	req.Header.Set("Origin", "http://localhost:8080")
 	w := httptest.NewRecorder()
 
 	handleSearch(w, req)
 
-	if w.Header().Get("Access-Control-Allow-Origin") != "*" {
-		t.Error("CORS origin header not set")
+	if w.Header().Get("Access-Control-Allow-Origin") != "http://localhost:8080" {
+		t.Errorf("Expected CORS origin 'http://localhost:8080', got '%s'", w.Header().Get("Access-Control-Allow-Origin"))
 	}
 
 	if w.Header().Get("Access-Control-Allow-Methods") == "" {
 		t.Error("CORS methods header not set")
+	}
+
+	// Test with disallowed origin
+	req2 := httptest.NewRequest("OPTIONS", "/api/search", nil)
+	req2.Header.Set("Origin", "http://evil-site.com")
+	w2 := httptest.NewRecorder()
+
+	handleSearch(w2, req2)
+
+	if w2.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("Expected no CORS origin header for disallowed origin, got '%s'", w2.Header().Get("Access-Control-Allow-Origin"))
+	}
+
+	// Test with no origin header
+	req3 := httptest.NewRequest("OPTIONS", "/api/search", nil)
+	w3 := httptest.NewRecorder()
+
+	handleSearch(w3, req3)
+
+	if w3.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("Expected no CORS origin header when no origin provided, got '%s'", w3.Header().Get("Access-Control-Allow-Origin"))
 	}
 }
 
