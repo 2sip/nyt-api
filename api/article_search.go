@@ -242,7 +242,10 @@ func SearchArticlesWithContext(ctx context.Context, params SearchParams) (*Artic
 		return nil, fmt.Errorf("failed to build request URL: %w", err)
 	}
 
-	// Create HTTP client with timeout
+	// Create HTTP client with timeout.
+	// This 30-second timeout acts as a default safety upper bound.
+	// Since we use http.NewRequestWithContext below, the request will also be cancelled
+	// if the passed context is cancelled or expires before this timeout.
 	client := &http.Client{
 		Timeout: 30 * time.Second,
 	}
