@@ -17,14 +17,6 @@
 
 package nytapi
 
-// EndPoint represents an API endpoint configuration.
-// This struct is currently not used in the main API implementation.
-type EndPoint struct {
-	host     string
-	basePath string
-	endPoint string
-}
-
 // FilterQuery represents advanced filter options for the Article Search API.
 // These fields can be used to construct complex Lucene-syntax filter queries.
 // Most users should use the SearchParams.FilterQuery string field instead.
