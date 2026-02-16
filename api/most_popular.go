@@ -143,6 +143,7 @@ func getPopularArticles(ctx context.Context, resourceType string, period int, sh
 		return nil, fmt.Errorf("failed to build request URL: %w", err)
 	}
 
+	// Create HTTP client with 30 second timeout (standard for API requests)
 	client := &http.Client{Timeout: 30 * time.Second}
 	req, err := http.NewRequestWithContext(ctx, "GET", reqURL, nil)
 	if err != nil {

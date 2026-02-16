@@ -155,6 +155,7 @@ func GetContentByURLWithContext(ctx context.Context, articleURL string, apiKey s
 }
 
 func executeWireRequest(ctx context.Context, reqURL string) (*WireResponse, error) {
+	// Create HTTP client with 30 second timeout (standard for API requests)
 	client := &http.Client{Timeout: 30 * time.Second}
 	req, err := http.NewRequestWithContext(ctx, "GET", reqURL, nil)
 	if err != nil {
