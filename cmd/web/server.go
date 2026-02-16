@@ -35,6 +35,9 @@ import (
 //go:embed static/*
 var staticFiles embed.FS
 
+// allowedOrigins holds the list of allowed CORS origins
+var allowedOrigins []string
+
 // SearchRequest represents the JSON request from the frontend
 type SearchRequest struct {
 	Query       string `json:"query"`
@@ -100,6 +103,9 @@ type ErrorResponse struct {
 }
 
 func main() {
+	// Load allowed CORS origins
+	loadAllowedOrigins()
+
 	// Serve static files (HTML, CSS, JS) from embedded FS
 	// Access the "static" subdirectory within the embedded FS
 	staticFS, err := fs.Sub(staticFiles, "static")
@@ -140,12 +146,7 @@ func main() {
 
 // handleSearch processes search requests
 func handleSearch(w http.ResponseWriter, r *http.Request) {
-	// Enable CORS
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-	w.Header().Set("Content-Type", "application/json")
-
+	setupCORS(w, r)
 	if r.Method == "OPTIONS" {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -202,11 +203,7 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 
 // handleUploadKey processes API key file uploads
 func handleUploadKey(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-	w.Header().Set("Content-Type", "application/json")
-
+	setupCORS(w, r)
 	if r.Method == "OPTIONS" {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -261,8 +258,7 @@ func handleUploadKey(w http.ResponseWriter, r *http.Request) {
 
 // handleCheckEnv checks if the environment variable is set
 func handleCheckEnv(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Content-Type", "application/json")
+	setupCORS(w, r)
 
 	if r.Method != "GET" {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -585,7 +581,10 @@ func handleTopStories(w http.ResponseWriter, r *http.Request) {
 
 // setupCORS sets up common CORS headers
 func setupCORS(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	origin := r.Header.Get("Origin")
+	if isOriginAllowed(origin) {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+	}
 	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 	w.Header().Set("Content-Type", "application/json")
@@ -607,4 +606,58 @@ func getAPIKey(keyFromReq string, useEnv bool, w http.ResponseWriter) string {
 		return ""
 	}
 	return apiKey
+}
+
+// loadAllowedOrigins loads allowed CORS origins from file or environment variable
+func loadAllowedOrigins() {
+	// Check if environment variable is set (takes precedence)
+	envOrigins := os.Getenv("ALLOWED_ORIGINS")
+	if envOrigins != "" {
+		for _, origin := range strings.Split(envOrigins, ",") {
+			origin = strings.TrimSpace(origin)
+			if origin != "" {
+				allowedOrigins = append(allowedOrigins, origin)
+			}
+		}
+		log.Printf("Loaded %d allowed CORS origins from ALLOWED_ORIGINS environment variable", len(allowedOrigins))
+		return
+	}
+
+	// Try to load from file
+	data, err := os.ReadFile("cmd/web/allowedOrigins.txt")
+	if err != nil {
+		// If file doesn't exist, use safe default
+		log.Printf("Warning: Could not load allowedOrigins.txt (%v), using default: http://localhost:8080", err)
+		allowedOrigins = []string{"http://localhost:8080"}
+		return
+	}
+
+	// Parse file (one origin per line, ignore lines starting with #)
+	lines := strings.Split(string(data), "\n")
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line != "" && !strings.HasPrefix(line, "#") {
+			allowedOrigins = append(allowedOrigins, line)
+		}
+	}
+
+	if len(allowedOrigins) == 0 {
+		log.Printf("Warning: No origins found in allowedOrigins.txt, using default: http://localhost:8080")
+		allowedOrigins = []string{"http://localhost:8080"}
+	} else {
+		log.Printf("Loaded %d allowed CORS origins from allowedOrigins.txt", len(allowedOrigins))
+	}
+}
+
+// isOriginAllowed checks if an origin is in the allowed list
+func isOriginAllowed(origin string) bool {
+	if origin == "" {
+		return false
+	}
+	for _, allowed := range allowedOrigins {
+		if origin == allowed {
+			return true
+		}
+	}
+	return false
 }

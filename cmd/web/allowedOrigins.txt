@@ -1,0 +1,5 @@
+# Allowed CORS Origins
+# One origin per line. Lines starting with # are ignored.
+# For production, set ALLOWED_ORIGINS environment variable instead.
+# Add allowed origins here https://example.com
+https://localhost:8080
