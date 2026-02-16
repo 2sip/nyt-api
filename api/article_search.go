@@ -59,6 +59,24 @@ var (
 	APIBaseURL = "https://api.nytimes.com/svc/search/v2/articlesearch.json"
 )
 
+// Filters represents the structured fields available for filtering.
+// These map to the Lucene filter fields in the API.
+type Filters struct {
+	Body           []string // field: body
+	Headline       []string // field: headline
+	NewsDesk       []string // field: news_desk (or desk)
+	SectionName    []string // field: section_name
+	Glocations     []string // field: glocations
+	Persons        []string // field: persons
+	Organizations  []string // field: organizations
+	Subject        []string // field: subject
+	TypeOfMaterial []string // field: type_of_material
+	Source         []string // field: source (or source.vernacular)
+	DayOfWeek      []string // field: day_of_week
+	DocumentType   []string // field: document_type
+	PubYear        int      // field: pub_year (exact match)
+}
+
 // SearchParams contains all parameters for the Article Search API request.
 // Only APIKey is required; all other fields are optional.
 //
@@ -66,7 +84,9 @@ var (
 //
 //	params := SearchParams{
 //	    Query:       "climate change",
-//	    FilterQuery: `news_desk:("Science")`,
+//	    Filters: &Filters{
+//	        NewsDesk: []string{"Science", "Technology"},
+//	    },
 //	    BeginDate:   "20240101",
 //	    EndDate:     "20241231",
 //	    Sort:        "newest",
@@ -80,7 +100,13 @@ type SearchParams struct {
 
 	// FilterQuery is a Lucene-syntax filter query (fq parameter).
 	// Example: `news_desk:("Sports" "Foreign")` or `glocations:("NEW YORK CITY")`
+	// If Filters struct is provided, this field is ignored or appended depending on implementation logic.
+	// Current implementation: Filters struct takes precedence if both are set, or one is chosen.
+	// To be safe: Use either FilterQuery OR Filters.
 	FilterQuery string
+
+	// Filters allows structured construction of the filter query.
+	Filters *Filters
 
 	// BeginDate filters articles published on or after this date.
 	// Format: YYYYMMDD (e.g., "20240101" for January 1, 2024)
@@ -106,6 +132,36 @@ type SearchParams struct {
 	// APIKey is your NY Times API key (required).
 	// Get one at https://developer.nytimes.com/
 	APIKey string
+}
+
+// Validate checks if the search parameters are valid.
+func (p SearchParams) Validate() error {
+	if p.APIKey == "" {
+		return errors.New("API key is required")
+	}
+	if p.Page < 0 || p.Page > 100 {
+		return errors.New("page must be between 0 and 100")
+	}
+	if p.Sort != "" && p.Sort != "newest" && p.Sort != "oldest" && p.Sort != "relevance" && p.Sort != "best" {
+		return errors.New("sort must be one of: newest, oldest, relevance, best")
+	}
+	if p.BeginDate != "" {
+		if len(p.BeginDate) != 8 {
+			return errors.New("begin_date must be YYYYMMDD")
+		}
+		if _, err := time.Parse("20060102", p.BeginDate); err != nil {
+			return fmt.Errorf("invalid begin_date format: %v", err)
+		}
+	}
+	if p.EndDate != "" {
+		if len(p.EndDate) != 8 {
+			return errors.New("end_date must be YYYYMMDD")
+		}
+		if _, err := time.Parse("20060102", p.EndDate); err != nil {
+			return fmt.Errorf("invalid end_date format: %v", err)
+		}
+	}
+	return nil
 }
 
 // SearchArticles performs a search using the NY Times Article Search API.
@@ -171,8 +227,8 @@ func SearchArticles(params SearchParams) (*ArticleSearchResult, error) {
 //	    return err
 //	}
 func SearchArticlesWithContext(ctx context.Context, params SearchParams) (*ArticleSearchResult, error) {
-	if params.APIKey == "" {
-		return nil, errors.New("API key is required")
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 
 	// Wait for rate limit tokens (respects both minute and day limits)
@@ -249,8 +305,21 @@ func buildRequestURL(params SearchParams) (string, error) {
 		query.Set("q", params.Query)
 	}
 
-	if params.FilterQuery != "" {
-		query.Set("fq", params.FilterQuery)
+	// Build filter query string
+	fq := params.FilterQuery
+	if params.Filters != nil {
+		structuredFQ := buildFilterQuery(params.Filters)
+		if structuredFQ != "" {
+			if fq != "" {
+				fq = fmt.Sprintf("(%s) AND (%s)", fq, structuredFQ)
+			} else {
+				fq = structuredFQ
+			}
+		}
+	}
+
+	if fq != "" {
+		query.Set("fq", fq)
 	}
 
 	if params.BeginDate != "" {
@@ -275,4 +344,38 @@ func buildRequestURL(params SearchParams) (string, error) {
 
 	baseURL.RawQuery = query.Encode()
 	return baseURL.String(), nil
+}
+
+// buildFilterQuery converts the Filters struct into a Lucene query string.
+func buildFilterQuery(f *Filters) string {
+	var parts []string
+
+	addPart := func(field string, values []string) {
+		if len(values) > 0 {
+			quotedValues := make([]string, len(values))
+			for i, v := range values {
+				quotedValues[i] = fmt.Sprintf(`"%s"`, strings.ReplaceAll(v, `"`, `\"`))
+			}
+			parts = append(parts, fmt.Sprintf(`%s:(%s)`, field, strings.Join(quotedValues, " ")))
+		}
+	}
+
+	addPart("body", f.Body)
+	addPart("headline", f.Headline)
+	addPart("news_desk", f.NewsDesk)
+	addPart("section_name", f.SectionName)
+	addPart("glocations", f.Glocations)
+	addPart("persons", f.Persons)
+	addPart("organizations", f.Organizations)
+	addPart("subject", f.Subject)
+	addPart("type_of_material", f.TypeOfMaterial)
+	addPart("source", f.Source)
+	addPart("day_of_week", f.DayOfWeek)
+	addPart("document_type", f.DocumentType)
+
+	if f.PubYear > 0 {
+		parts = append(parts, fmt.Sprintf("pub_year:%d", f.PubYear))
+	}
+
+	return strings.Join(parts, " AND ")
 }
