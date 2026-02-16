@@ -1,0 +1,126 @@
+// Copyright (C) 2026 2sip <https://github.com/2sip>
+//
+// This file is part of nyt-api.
+//
+// nyt-api is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// nyt-api is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+
+package nytapi
+
+import (
+	"encoding/xml"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestGetRSSFeed(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/Technology.xml" {
+			t.Errorf("Expected path /Technology.xml, got %s", r.URL.Path)
+		}
+
+		response := `<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:nyt="http://www.nytimes.com/namespaces/rss/2.0" version="2.0">
+<channel>
+	<title>NYT &gt; Technology</title>
+	<link>https://www.nytimes.com/section/technology</link>
+	<atom:link href="https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml" rel="self" type="application/rss+xml" />
+	<description>Technology news.</description>
+	<language>en-us</language>
+	<copyright>Copyright 2024 The New York Times Company</copyright>
+	<lastBuildDate>Mon, 01 Jan 2024 00:00:00 GMT</lastBuildDate>
+	<image>
+		<title>NYT &gt; Technology</title>
+		<url>https://static01.nyt.com/images/misc/NYT_logo_rss_250x40.png</url>
+		<link>https://www.nytimes.com/section/technology</link>
+	</image>
+	<item>
+		<title>Test Article Title</title>
+		<link>https://www.nytimes.com/2024/01/01/technology/test-article.html</link>
+		<guid isPermaLink="true">https://www.nytimes.com/2024/01/01/technology/test-article.html</guid>
+		<atom:link href="https://www.nytimes.com/2024/01/01/technology/test-article.html" rel="standout" />
+		<description>Test description.</description>
+		<dc:creator>John Doe</dc:creator>
+		<pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate>
+		<category domain="http://www.nytimes.com/namespaces/keywords/nyt_geo">Technology</category>
+		<media:content url="https://static01.nyt.com/images/2024/01/01/technology/01test/01test-moth.jpg" medium="image" height="151" width="151" />
+		<media:description>Test image description</media:description>
+		<media:credit>Photographer/NYT</media:credit>
+	</item>
+</channel>
+</rss>`
+		w.Header().Set("Content-Type", "application/xml")
+		w.Write([]byte(response))
+	}))
+	defer server.Close()
+
+	originalURL := RSSBaseURL
+	RSSBaseURL = server.URL
+	defer func() {
+		RSSBaseURL = originalURL
+	}()
+
+	feed, err := GetRSSFeed("Technology")
+	if err != nil {
+		t.Fatalf("GetRSSFeed failed: %v", err)
+	}
+
+	if feed.Channel.Title != "NYT > Technology" {
+		t.Errorf("Expected title 'NYT > Technology', got '%s'", feed.Channel.Title)
+	}
+
+	if len(feed.Channel.Items) != 1 {
+		t.Fatalf("Expected 1 item, got %d", len(feed.Channel.Items))
+	}
+
+	item := feed.Channel.Items[0]
+	if item.Title != "Test Article Title" {
+		t.Errorf("Expected item title 'Test Article Title', got '%s'", item.Title)
+	}
+
+	// Check namespaced fields
+	// If XML unmarshal fails for namespaced fields without explicit namespace handling in struct tags, these might be empty.
+	if item.Creator != "John Doe" {
+		t.Errorf("Expected creator 'John Doe', got '%s'", item.Creator)
+	}
+
+	if item.Media.URL != "https://static01.nyt.com/images/2024/01/01/technology/01test/01test-moth.jpg" {
+		t.Errorf("Expected media URL, got '%s'", item.Media.URL)
+	}
+}
+
+func TestRSSFeedParsing(t *testing.T) {
+	xmlData := `<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+<channel>
+	<item>
+		<dc:creator>Author Name</dc:creator>
+	</item>
+</channel>
+</rss>`
+
+	var feed RSSFeed
+	err := xml.Unmarshal([]byte(xmlData), &feed)
+	if err != nil {
+		t.Fatalf("Failed to parse XML: %v", err)
+	}
+
+	if len(feed.Channel.Items) == 0 {
+		t.Fatal("No items parsed")
+	}
+
+	if feed.Channel.Items[0].Creator != "Author Name" {
+		t.Errorf("Expected creator 'Author Name', got '%s'", feed.Channel.Items[0].Creator)
+	}
+}

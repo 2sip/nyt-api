@@ -74,9 +74,9 @@ func TestSearchParamsValidation(t *testing.T) {
 
 			// Temporarily override API base URL for testing
 			originalURL := APIBaseURL
+			APIBaseURL = server.URL
 			defer func() {
-				// This won't work because APIBaseURL is const, but shows intent
-				_ = originalURL
+				APIBaseURL = originalURL
 			}()
 
 			_, err := SearchArticles(tt.params)
@@ -184,6 +184,13 @@ func TestSearchArticlesWithContext(t *testing.T) {
 		json.NewEncoder(w).Encode(response)
 	}))
 	defer server.Close()
+
+	// Temporarily override API base URL for testing
+	originalURL := APIBaseURL
+	APIBaseURL = server.URL
+	defer func() {
+		APIBaseURL = originalURL
+	}()
 
 	t.Run("Context timeout", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)

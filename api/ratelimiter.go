@@ -49,6 +49,9 @@ var (
 	// limiterOnce ensures that the rate limiters are initialized exactly once,
 	// making the initialization thread-safe.
 	limiterOnce sync.Once
+
+	// DisableRateLimit can be set to true to disable rate limiting (e.g. for testing).
+	DisableRateLimit bool
 )
 
 // initRateLimiters initializes the global rate limiters.
@@ -93,6 +96,10 @@ func initRateLimiters() {
 //	    // Handle timeout or cancellation
 //	}
 func waitForRateLimit(ctx context.Context) error {
+	if DisableRateLimit {
+		return nil
+	}
+
 	// Initialize rate limiters if not already done (thread-safe)
 	initRateLimiters()
 

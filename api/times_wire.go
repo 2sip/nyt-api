@@ -1,0 +1,219 @@
+// Copyright (C) 2026 2sip <https://github.com/2sip>
+//
+// This file is part of nyt-api.
+//
+// nyt-api is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// nyt-api is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+
+package nytapi
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+var (
+	// TimesWireBaseURL is the base URL for the NY Times Newswire API.
+	TimesWireBaseURL = "https://api.nytimes.com/svc/news/v3"
+)
+
+// WireArticle represents an article in the Times Newswire API.
+type WireArticle struct {
+	Section           string        `json:"section,omitempty"`
+	Subsection        string        `json:"subsection,omitempty"`
+	Title             string        `json:"title,omitempty"`
+	Abstract          string        `json:"abstract,omitempty"`
+	URI               string        `json:"uri,omitempty"`
+	URL               string        `json:"url,omitempty"`
+	ShortURL          string        `json:"short_url,omitempty"`
+	Byline            string        `json:"byline,omitempty"`
+	ThumbnailStandard string        `json:"thumbnail_standard,omitempty"`
+	ItemType          string        `json:"item_type,omitempty"`
+	Source            string        `json:"source,omitempty"`
+	UpdatedDate       string        `json:"updated_date,omitempty"`
+	CreatedDate       string        `json:"created_date,omitempty"`
+	PublishedDate     string        `json:"published_date,omitempty"`
+	MaterialTypeFacet string        `json:"material_type_facet,omitempty"`
+	Kicker            string        `json:"kicker,omitempty"`
+	Headline          string        `json:"headline,omitempty"`
+	DesFacet          []string      `json:"des_facet,omitempty"`
+	OrgFacet          interface{}   `json:"org_facet,omitempty"` // Can be string or array
+	PerFacet          []string      `json:"per_facet,omitempty"`
+	GeoFacet          []string      `json:"geo_facet,omitempty"`
+	BlogName          string        `json:"blog_name,omitempty"`
+	RelatedURLs       []RelatedURL  `json:"related_urls,omitempty"`
+	Multimedia        []WireMedia   `json:"multimedia,omitempty"`
+}
+
+// RelatedURL represents a related URL in a wire article.
+type RelatedURL struct {
+	SuggestedLinkText string `json:"suggested_link_text,omitempty"`
+	URL               string `json:"url,omitempty"`
+}
+
+// WireMedia represents media content in a wire article.
+type WireMedia struct {
+	URL       string `json:"url,omitempty"`
+	Format    string `json:"format,omitempty"`
+	Height    int    `json:"height,omitempty"`
+	Width     int    `json:"width,omitempty"`
+	Type      string `json:"type,omitempty"`
+	Subtype   string `json:"subtype,omitempty"`
+	Caption   string `json:"caption,omitempty"`
+	Copyright string `json:"copyright,omitempty"`
+}
+
+// WireResponse represents the response from the Times Newswire API.
+type WireResponse struct {
+	Status     string         `json:"status,omitempty"`
+	Copyright  string         `json:"copyright,omitempty"`
+	NumResults int            `json:"num_results,omitempty"`
+	Results    []*WireArticle `json:"results,omitempty"`
+}
+
+// GetContent retrieves a stream of articles.
+//
+// Parameters:
+//   - source: "all", "nyt", or "inyt"
+//   - section: Section name or "all"
+//   - limit: Number of results (default 20, max 500)
+//   - offset: Starting point (default 0)
+//   - apiKey: Your NY Times API key
+func GetContent(source, section string, limit, offset int, apiKey string) (*WireResponse, error) {
+	return GetContentWithContext(context.Background(), source, section, limit, offset, apiKey)
+}
+
+// GetContentWithContext retrieves a stream of articles with context support.
+func GetContentWithContext(ctx context.Context, source, section string, limit, offset int, apiKey string) (*WireResponse, error) {
+	if apiKey == "" {
+		return nil, fmt.Errorf("API key is required")
+	}
+
+	if source == "" {
+		source = "all"
+	}
+	if section == "" {
+		section = "all"
+	}
+
+	if err := waitForRateLimit(ctx); err != nil {
+		return nil, fmt.Errorf("rate limiter error: %w", err)
+	}
+
+	reqURL, err := buildContentURL(source, section, limit, offset, apiKey)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build request URL: %w", err)
+	}
+
+	return executeWireRequest(ctx, reqURL)
+}
+
+// GetContentByURL retrieves article metadata by URL.
+//
+// Parameters:
+//   - url: The article URL
+//   - apiKey: Your NY Times API key
+func GetContentByURL(articleURL string, apiKey string) (*WireResponse, error) {
+	return GetContentByURLWithContext(context.Background(), articleURL, apiKey)
+}
+
+// GetContentByURLWithContext retrieves article metadata by URL with context support.
+func GetContentByURLWithContext(ctx context.Context, articleURL string, apiKey string) (*WireResponse, error) {
+	if apiKey == "" {
+		return nil, fmt.Errorf("API key is required")
+	}
+
+	if articleURL == "" {
+		return nil, fmt.Errorf("article URL is required")
+	}
+
+	if err := waitForRateLimit(ctx); err != nil {
+		return nil, fmt.Errorf("rate limiter error: %w", err)
+	}
+
+	reqURL, err := buildContentByURL(articleURL, apiKey)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build request URL: %w", err)
+	}
+
+	return executeWireRequest(ctx, reqURL)
+}
+
+func executeWireRequest(ctx context.Context, reqURL string) (*WireResponse, error) {
+	client := &http.Client{Timeout: 30 * time.Second}
+	req, err := http.NewRequestWithContext(ctx, "GET", reqURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to make API request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("API request failed with status %d: %s", resp.StatusCode, string(body))
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	var result WireResponse
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("failed to parse JSON response: %w", err)
+	}
+
+	return &result, nil
+}
+
+func buildContentURL(source, section string, limit, offset int, apiKey string) (string, error) {
+	baseURL, err := url.Parse(fmt.Sprintf("%s/content/%s/%s.json", TimesWireBaseURL, source, section))
+	if err != nil {
+		return "", err
+	}
+
+	query := baseURL.Query()
+	query.Set("api-key", apiKey)
+	if limit > 0 {
+		query.Set("limit", fmt.Sprintf("%d", limit))
+	}
+	if offset > 0 {
+		query.Set("offset", fmt.Sprintf("%d", offset))
+	}
+	baseURL.RawQuery = query.Encode()
+
+	return baseURL.String(), nil
+}
+
+func buildContentByURL(articleURL, apiKey string) (string, error) {
+	baseURL, err := url.Parse(fmt.Sprintf("%s/content.json", TimesWireBaseURL))
+	if err != nil {
+		return "", err
+	}
+
+	query := baseURL.Query()
+	query.Set("api-key", apiKey)
+	query.Set("url", articleURL)
+	baseURL.RawQuery = query.Encode()
+
+	return baseURL.String(), nil
+}

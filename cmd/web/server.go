@@ -47,6 +47,53 @@ type SearchRequest struct {
 	UseEnv      bool   `json:"useEnv"`
 }
 
+type ArchiveRequest struct {
+	Year   int    `json:"year"`
+	Month  int    `json:"month"`
+	APIKey string `json:"apiKey"`
+	UseEnv bool   `json:"useEnv"`
+}
+
+type BooksListRequest struct {
+	Date     string `json:"date"`
+	ListName string `json:"listName"`
+	APIKey   string `json:"apiKey"`
+	UseEnv   bool   `json:"useEnv"`
+}
+
+type BooksOverviewRequest struct {
+	Date   string `json:"date"`
+	APIKey string `json:"apiKey"`
+	UseEnv bool   `json:"useEnv"`
+}
+
+type MostPopularRequest struct {
+	Period    int    `json:"period"`
+	ShareType string `json:"shareType"`
+	APIKey    string `json:"apiKey"`
+	UseEnv    bool   `json:"useEnv"`
+}
+
+type RSSRequest struct {
+	Section string `json:"section"`
+}
+
+type TimesWireRequest struct {
+	Source  string `json:"source"`
+	Section string `json:"section"`
+	Limit   int    `json:"limit"`
+	Offset  int    `json:"offset"`
+	URL     string `json:"url"`
+	APIKey  string `json:"apiKey"`
+	UseEnv  bool   `json:"useEnv"`
+}
+
+type TopStoriesRequest struct {
+	Section string `json:"section"`
+	APIKey  string `json:"apiKey"`
+	UseEnv  bool   `json:"useEnv"`
+}
+
 // ErrorResponse represents an error response
 type ErrorResponse struct {
 	Error string `json:"error"`
@@ -64,6 +111,16 @@ func main() {
 
 	// API endpoints
 	http.HandleFunc("/api/search", handleSearch)
+	http.HandleFunc("/api/archive", handleArchive)
+	http.HandleFunc("/api/books/list", handleBooksList)
+	http.HandleFunc("/api/books/overview", handleBooksOverview)
+	http.HandleFunc("/api/mostpopular/emailed", handleMostEmailed)
+	http.HandleFunc("/api/mostpopular/shared", handleMostShared)
+	http.HandleFunc("/api/mostpopular/viewed", handleMostViewed)
+	http.HandleFunc("/api/rss", handleRSS)
+	http.HandleFunc("/api/timeswire/content", handleTimesWireContent)
+	http.HandleFunc("/api/timeswire/url", handleTimesWireURL)
+	http.HandleFunc("/api/topstories", handleTopStories)
 	http.HandleFunc("/api/upload-key", handleUploadKey)
 	http.HandleFunc("/api/check-env", handleCheckEnv)
 
@@ -229,4 +286,325 @@ func handleCheckEnv(w http.ResponseWriter, r *http.Request) {
 func sendError(w http.ResponseWriter, message string, statusCode int) {
 	w.WriteHeader(statusCode)
 	json.NewEncoder(w).Encode(ErrorResponse{Error: message})
+}
+
+// handleArchive processes archive requests
+func handleArchive(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req ArchiveRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetArchive(req.Year, req.Month, apiKey)
+	if err != nil {
+		sendError(w, "Archive request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleBooksList processes books list requests
+func handleBooksList(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req BooksListRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetBestSellersList(req.Date, req.ListName, apiKey)
+	if err != nil {
+		sendError(w, "Books list request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleBooksOverview processes books overview requests
+func handleBooksOverview(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req BooksOverviewRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetBestSellersOverview(req.Date, apiKey)
+	if err != nil {
+		sendError(w, "Books overview request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleMostEmailed processes most emailed requests
+func handleMostEmailed(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req MostPopularRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetMostEmailed(req.Period, apiKey)
+	if err != nil {
+		sendError(w, "Most emailed request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleMostShared processes most shared requests
+func handleMostShared(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req MostPopularRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetMostShared(req.Period, req.ShareType, apiKey)
+	if err != nil {
+		sendError(w, "Most shared request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleMostViewed processes most viewed requests
+func handleMostViewed(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req MostPopularRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetMostViewed(req.Period, apiKey)
+	if err != nil {
+		sendError(w, "Most viewed request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleRSS processes RSS requests
+func handleRSS(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req RSSRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	result, err := nytapi.GetRSSFeed(req.Section)
+	if err != nil {
+		sendError(w, "RSS request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleTimesWireContent processes Times Wire content requests
+func handleTimesWireContent(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req TimesWireRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetContent(req.Source, req.Section, req.Limit, req.Offset, apiKey)
+	if err != nil {
+		sendError(w, "Times Wire content request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleTimesWireURL processes Times Wire URL requests
+func handleTimesWireURL(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req TimesWireRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetContentByURL(req.URL, apiKey)
+	if err != nil {
+		sendError(w, "Times Wire URL request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// handleTopStories processes Top Stories requests
+func handleTopStories(w http.ResponseWriter, r *http.Request) {
+	setupCORS(w, r)
+	if r.Method == "OPTIONS" {
+		return
+	}
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req TopStoriesRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		sendError(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	apiKey := getAPIKey(req.APIKey, req.UseEnv, w)
+	if apiKey == "" {
+		return
+	}
+
+	result, err := nytapi.GetTopStories(req.Section, apiKey)
+	if err != nil {
+		sendError(w, "Top Stories request failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(result)
+}
+
+// setupCORS sets up common CORS headers
+func setupCORS(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	w.Header().Set("Content-Type", "application/json")
+}
+
+// getAPIKey helper to retrieve API key from request or env
+func getAPIKey(keyFromReq string, useEnv bool, w http.ResponseWriter) string {
+	apiKey := keyFromReq
+	if useEnv {
+		apiKey = os.Getenv("NYT_API_KEY")
+		if apiKey == "" {
+			sendError(w, "NYT_API_KEY environment variable not set", http.StatusBadRequest)
+			return ""
+		}
+	}
+
+	if apiKey == "" {
+		sendError(w, "API key is required", http.StatusBadRequest)
+		return ""
+	}
+	return apiKey
 }

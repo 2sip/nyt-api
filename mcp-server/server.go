@@ -176,6 +176,69 @@ func (s *Server) registerTools() {
 		},
 		s.handleSearchArticles,
 	)
+
+	mcp.AddTool(
+		s.mcpServer,
+		&mcp.Tool{
+			Name:        "get_archive",
+			Description: "Get NY Times archive for a specific month.",
+		},
+		s.handleGetArchive,
+	)
+
+	mcp.AddTool(
+		s.mcpServer,
+		&mcp.Tool{
+			Name:        "get_books_list",
+			Description: "Get Best Sellers list.",
+		},
+		s.handleGetBooksList,
+	)
+
+	mcp.AddTool(
+		s.mcpServer,
+		&mcp.Tool{
+			Name:        "get_books_overview",
+			Description: "Get Best Sellers overview.",
+		},
+		s.handleGetBooksOverview,
+	)
+
+	mcp.AddTool(
+		s.mcpServer,
+		&mcp.Tool{
+			Name:        "get_most_popular",
+			Description: "Get most popular articles (emailed, shared, viewed).",
+		},
+		s.handleGetMostPopular,
+	)
+
+	mcp.AddTool(
+		s.mcpServer,
+		&mcp.Tool{
+			Name:        "get_rss",
+			Description: "Get RSS feed for a section.",
+		},
+		s.handleGetRSS,
+	)
+
+	mcp.AddTool(
+		s.mcpServer,
+		&mcp.Tool{
+			Name:        "get_times_wire",
+			Description: "Get Times Wire content.",
+		},
+		s.handleGetTimesWire,
+	)
+
+	mcp.AddTool(
+		s.mcpServer,
+		&mcp.Tool{
+			Name:        "get_top_stories",
+			Description: "Get Top Stories for a section.",
+		},
+		s.handleGetTopStories,
+	)
 }
 
 // registerResources registers MCP resources
@@ -348,4 +411,249 @@ func max(a, b int64) int64 {
 		return a
 	}
 	return b
+}
+
+func (s *Server) handleGetArchive(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input ArchiveInput,
+) (*mcp.CallToolResult, interface{}, error) {
+	s.statsTracker.IncrementTotalRequests()
+	if err := s.workerPool.Acquire(ctx); err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
+	}
+	defer s.workerPool.Release()
+
+	output, err := s.client.GetArchive(ctx, input)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+	}
+
+	s.statsTracker.IncrementSuccessfulRequests()
+	if output.CacheHit {
+		s.statsTracker.IncrementCacheHit()
+	} else {
+		s.statsTracker.IncrementCacheMiss()
+	}
+
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Archive returned %d docs.", len(output.Result.Resp.Docs)),
+			},
+		},
+	}
+	return result, output, nil
+}
+
+func (s *Server) handleGetBooksList(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input BooksListInput,
+) (*mcp.CallToolResult, interface{}, error) {
+	s.statsTracker.IncrementTotalRequests()
+	if err := s.workerPool.Acquire(ctx); err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
+	}
+	defer s.workerPool.Release()
+
+	output, err := s.client.GetBooksList(ctx, input)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+	}
+
+	s.statsTracker.IncrementSuccessfulRequests()
+	if output.CacheHit {
+		s.statsTracker.IncrementCacheHit()
+	} else {
+		s.statsTracker.IncrementCacheMiss()
+	}
+
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Found %d books in list %s.", output.Result.NumResults, output.Result.Results.ListName),
+			},
+		},
+	}
+	return result, output, nil
+}
+
+func (s *Server) handleGetBooksOverview(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input BooksOverviewInput,
+) (*mcp.CallToolResult, interface{}, error) {
+	s.statsTracker.IncrementTotalRequests()
+	if err := s.workerPool.Acquire(ctx); err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
+	}
+	defer s.workerPool.Release()
+
+	output, err := s.client.GetBooksOverview(ctx, input)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+	}
+
+	s.statsTracker.IncrementSuccessfulRequests()
+	if output.CacheHit {
+		s.statsTracker.IncrementCacheHit()
+	} else {
+		s.statsTracker.IncrementCacheMiss()
+	}
+
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Overview returned %d lists.", len(output.Result.Results.Lists)),
+			},
+		},
+	}
+	return result, output, nil
+}
+
+func (s *Server) handleGetMostPopular(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input MostPopularInput,
+) (*mcp.CallToolResult, interface{}, error) {
+	s.statsTracker.IncrementTotalRequests()
+	if err := s.workerPool.Acquire(ctx); err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
+	}
+	defer s.workerPool.Release()
+
+	output, err := s.client.GetMostPopular(ctx, input)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+	}
+
+	s.statsTracker.IncrementSuccessfulRequests()
+	if output.CacheHit {
+		s.statsTracker.IncrementCacheHit()
+	} else {
+		s.statsTracker.IncrementCacheMiss()
+	}
+
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Found %d most popular articles.", output.Result.NumResults),
+			},
+		},
+	}
+	return result, output, nil
+}
+
+func (s *Server) handleGetRSS(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input RSSInput,
+) (*mcp.CallToolResult, interface{}, error) {
+	s.statsTracker.IncrementTotalRequests()
+	if err := s.workerPool.Acquire(ctx); err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
+	}
+	defer s.workerPool.Release()
+
+	output, err := s.client.GetRSS(ctx, input)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+	}
+
+	s.statsTracker.IncrementSuccessfulRequests()
+	if output.CacheHit {
+		s.statsTracker.IncrementCacheHit()
+	} else {
+		s.statsTracker.IncrementCacheMiss()
+	}
+
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("RSS feed '%s' returned %d items.", output.Result.Channel.Title, len(output.Result.Channel.Items)),
+			},
+		},
+	}
+	return result, output, nil
+}
+
+func (s *Server) handleGetTimesWire(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input TimesWireInput,
+) (*mcp.CallToolResult, interface{}, error) {
+	s.statsTracker.IncrementTotalRequests()
+	if err := s.workerPool.Acquire(ctx); err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
+	}
+	defer s.workerPool.Release()
+
+	output, err := s.client.GetTimesWire(ctx, input)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+	}
+
+	s.statsTracker.IncrementSuccessfulRequests()
+	if output.CacheHit {
+		s.statsTracker.IncrementCacheHit()
+	} else {
+		s.statsTracker.IncrementCacheMiss()
+	}
+
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Times Wire returned %d results.", output.Result.NumResults),
+			},
+		},
+	}
+	return result, output, nil
+}
+
+func (s *Server) handleGetTopStories(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input TopStoriesInput,
+) (*mcp.CallToolResult, interface{}, error) {
+	s.statsTracker.IncrementTotalRequests()
+	if err := s.workerPool.Acquire(ctx); err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
+	}
+	defer s.workerPool.Release()
+
+	output, err := s.client.GetTopStories(ctx, input)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+	}
+
+	s.statsTracker.IncrementSuccessfulRequests()
+	if output.CacheHit {
+		s.statsTracker.IncrementCacheHit()
+	} else {
+		s.statsTracker.IncrementCacheMiss()
+	}
+
+	result := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Top Stories returned %d results.", output.Result.NumResults),
+			},
+		},
+	}
+	return result, output, nil
 }
