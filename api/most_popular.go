@@ -34,36 +34,36 @@ var (
 
 // PopularArticle represents an article in the Most Popular API response.
 type PopularArticle struct {
-	URL           string        `json:"url,omitempty"`
-	AdxKeywords   string        `json:"adx_keywords,omitempty"`
-	Subsection    string        `json:"subsection,omitempty"`
-	Section       string        `json:"section,omitempty"`
-	ID            int64         `json:"id,omitempty"`
-	AssetID       int64         `json:"asset_id,omitempty"`
-	NYTDSection   string        `json:"nytdsection,omitempty"`
-	Byline        string        `json:"byline,omitempty"`
-	Type          string        `json:"type,omitempty"`
-	Title         string        `json:"title,omitempty"`
-	Abstract      string        `json:"abstract,omitempty"`
-	PublishedDate string        `json:"published_date,omitempty"`
-	Source        string        `json:"source,omitempty"`
-	Updated       string        `json:"updated,omitempty"`
-	DesFacet      []string      `json:"des_facet,omitempty"`
-	OrgFacet      []string      `json:"org_facet,omitempty"`
-	PerFacet      []string      `json:"per_facet,omitempty"`
-	GeoFacet      []string      `json:"geo_facet,omitempty"`
+	URL           string         `json:"url,omitempty"`
+	AdxKeywords   string         `json:"adx_keywords,omitempty"`
+	Subsection    string         `json:"subsection,omitempty"`
+	Section       string         `json:"section,omitempty"`
+	ID            int64          `json:"id,omitempty"`
+	AssetID       int64          `json:"asset_id,omitempty"`
+	NYTDSection   string         `json:"nytdsection,omitempty"`
+	Byline        string         `json:"byline,omitempty"`
+	Type          string         `json:"type,omitempty"`
+	Title         string         `json:"title,omitempty"`
+	Abstract      string         `json:"abstract,omitempty"`
+	PublishedDate string         `json:"published_date,omitempty"`
+	Source        string         `json:"source,omitempty"`
+	Updated       string         `json:"updated,omitempty"`
+	DesFacet      []string       `json:"des_facet,omitempty"`
+	OrgFacet      []string       `json:"org_facet,omitempty"`
+	PerFacet      []string       `json:"per_facet,omitempty"`
+	GeoFacet      []string       `json:"geo_facet,omitempty"`
 	Media         []PopularMedia `json:"media,omitempty"`
-	URI           string        `json:"uri,omitempty"`
+	URI           string         `json:"uri,omitempty"`
 }
 
 // PopularMedia represents media content in the Most Popular API.
 type PopularMedia struct {
-	Type                     string          `json:"type,omitempty"`
-	SubType                  string          `json:"subtype,omitempty"`
-	Caption                  string          `json:"caption,omitempty"`
-	Copyright                string          `json:"copyright,omitempty"`
-	ApprovedForSyndication   bool            `json:"approved_for_syndication,omitempty"`
-	MediaMetadata            []MediaMetadata `json:"media-metadata,omitempty"`
+	Type                   string          `json:"type,omitempty"`
+	SubType                string          `json:"subtype,omitempty"`
+	Caption                string          `json:"caption,omitempty"`
+	Copyright              string          `json:"copyright,omitempty"`
+	ApprovedForSyndication bool            `json:"approved_for_syndication,omitempty"`
+	MediaMetadata          []MediaMetadata `json:"media-metadata,omitempty"`
 }
 
 // MediaMetadata represents metadata for media in the Most Popular API.

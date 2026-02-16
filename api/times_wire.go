@@ -34,30 +34,30 @@ var (
 
 // WireArticle represents an article in the Times Newswire API.
 type WireArticle struct {
-	Section           string        `json:"section,omitempty"`
-	Subsection        string        `json:"subsection,omitempty"`
-	Title             string        `json:"title,omitempty"`
-	Abstract          string        `json:"abstract,omitempty"`
-	URI               string        `json:"uri,omitempty"`
-	URL               string        `json:"url,omitempty"`
-	ShortURL          string        `json:"short_url,omitempty"`
-	Byline            string        `json:"byline,omitempty"`
-	ThumbnailStandard string        `json:"thumbnail_standard,omitempty"`
-	ItemType          string        `json:"item_type,omitempty"`
-	Source            string        `json:"source,omitempty"`
-	UpdatedDate       string        `json:"updated_date,omitempty"`
-	CreatedDate       string        `json:"created_date,omitempty"`
-	PublishedDate     string        `json:"published_date,omitempty"`
-	MaterialTypeFacet string        `json:"material_type_facet,omitempty"`
-	Kicker            string        `json:"kicker,omitempty"`
-	Headline          string        `json:"headline,omitempty"`
-	DesFacet          []string      `json:"des_facet,omitempty"`
-	OrgFacet          interface{}   `json:"org_facet,omitempty"` // Can be string or array
-	PerFacet          []string      `json:"per_facet,omitempty"`
-	GeoFacet          []string      `json:"geo_facet,omitempty"`
-	BlogName          string        `json:"blog_name,omitempty"`
-	RelatedURLs       []RelatedURL  `json:"related_urls,omitempty"`
-	Multimedia        []WireMedia   `json:"multimedia,omitempty"`
+	Section           string       `json:"section,omitempty"`
+	Subsection        string       `json:"subsection,omitempty"`
+	Title             string       `json:"title,omitempty"`
+	Abstract          string       `json:"abstract,omitempty"`
+	URI               string       `json:"uri,omitempty"`
+	URL               string       `json:"url,omitempty"`
+	ShortURL          string       `json:"short_url,omitempty"`
+	Byline            string       `json:"byline,omitempty"`
+	ThumbnailStandard string       `json:"thumbnail_standard,omitempty"`
+	ItemType          string       `json:"item_type,omitempty"`
+	Source            string       `json:"source,omitempty"`
+	UpdatedDate       string       `json:"updated_date,omitempty"`
+	CreatedDate       string       `json:"created_date,omitempty"`
+	PublishedDate     string       `json:"published_date,omitempty"`
+	MaterialTypeFacet string       `json:"material_type_facet,omitempty"`
+	Kicker            string       `json:"kicker,omitempty"`
+	Headline          string       `json:"headline,omitempty"`
+	DesFacet          []string     `json:"des_facet,omitempty"`
+	OrgFacet          interface{}  `json:"org_facet,omitempty"` // Can be string or array
+	PerFacet          []string     `json:"per_facet,omitempty"`
+	GeoFacet          []string     `json:"geo_facet,omitempty"`
+	BlogName          string       `json:"blog_name,omitempty"`
+	RelatedURLs       []RelatedURL `json:"related_urls,omitempty"`
+	Multimedia        []WireMedia  `json:"multimedia,omitempty"`
 }
 
 // RelatedURL represents a related URL in a wire article.
