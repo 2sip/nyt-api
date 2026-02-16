@@ -1,0 +1,94 @@
+// Copyright (C) 2026 2sip <https://github.com/2sip>
+//
+// This file is part of nyt-api.
+//
+// nyt-api is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// nyt-api is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+
+package nytapi
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+// TestGetArchive tests the GetArchive function
+func TestGetArchive(t *testing.T) {
+	// Mock server
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/2024/1.json" {
+			t.Errorf("Expected path /2024/1.json, got %s", r.URL.Path)
+		}
+		if r.URL.Query().Get("api-key") != "test-key" {
+			t.Errorf("Expected api-key=test-key, got %s", r.URL.Query().Get("api-key"))
+		}
+
+		response := ArticleSearchResult{
+			Status: "OK",
+			Resp: &Response{
+				Docs: []*ArticleT{
+					{
+						WebUrl: "https://www.nytimes.com/test",
+						Headline: &HeadlineT{
+							Main: "Test Headline",
+						},
+					},
+				},
+				MetaData: &MetaT{
+					Hits: 1,
+				},
+			},
+		}
+		json.NewEncoder(w).Encode(response)
+	}))
+	defer server.Close()
+
+	// Override base URL
+	originalURL := ArchiveBaseURL
+	ArchiveBaseURL = server.URL
+	defer func() {
+		ArchiveBaseURL = originalURL
+	}()
+
+	result, err := GetArchive(2024, 1, "test-key")
+	if err != nil {
+		t.Fatalf("GetArchive failed: %v", err)
+	}
+
+	if result.Status != "OK" {
+		t.Errorf("Expected status OK, got %s", result.Status)
+	}
+
+	if len(result.Resp.Docs) != 1 {
+		t.Errorf("Expected 1 document, got %d", len(result.Resp.Docs))
+	}
+}
+
+func TestGetArchive_InvalidParams(t *testing.T) {
+	_, err := GetArchive(2024, 13, "test-key")
+	if err == nil {
+		t.Error("Expected error for invalid month, got nil")
+	}
+
+	_, err = GetArchive(1800, 1, "test-key")
+	if err == nil {
+		t.Error("Expected error for invalid year, got nil")
+	}
+
+	_, err = GetArchive(2024, 1, "")
+	if err == nil {
+		t.Error("Expected error for empty API key, got nil")
+	}
+}

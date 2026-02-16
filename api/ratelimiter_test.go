@@ -89,6 +89,9 @@ func TestWaitForRateLimitSuccess(t *testing.T) {
 
 // TestWaitForRateLimitContextCancellation tests context cancellation handling.
 func TestWaitForRateLimitContextCancellation(t *testing.T) {
+	DisableRateLimit = false
+	defer func() { DisableRateLimit = true }()
+
 	ctx, cancel := context.WithCancel(context.Background())
 
 	// Cancel immediately
@@ -107,6 +110,9 @@ func TestWaitForRateLimitContextCancellation(t *testing.T) {
 
 // TestWaitForRateLimitTimeout tests context timeout handling.
 func TestWaitForRateLimitTimeout(t *testing.T) {
+	DisableRateLimit = false
+	defer func() { DisableRateLimit = true }()
+
 	// Create context with very short timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Nanosecond)
 	defer cancel()
@@ -168,6 +174,9 @@ func TestRateLimiterConstants(t *testing.T) {
 
 // TestRateLimiterContextDeadline tests context deadline handling.
 func TestRateLimiterContextDeadline(t *testing.T) {
+	DisableRateLimit = false
+	defer func() { DisableRateLimit = true }()
+
 	// Set deadline in the past
 	deadline := time.Now().Add(-10 * time.Millisecond)
 	ctx, cancel := context.WithDeadline(context.Background(), deadline)
@@ -186,6 +195,9 @@ func TestRateLimiterContextDeadline(t *testing.T) {
 
 // TestRateLimiterMultipleContexts tests that different contexts work independently.
 func TestRateLimiterMultipleContexts(t *testing.T) {
+	DisableRateLimit = false
+	defer func() { DisableRateLimit = true }()
+
 	ctx1 := context.Background()
 	ctx2, cancel := context.WithCancel(context.Background())
 
@@ -261,6 +273,9 @@ func TestRateLimiterBurstCapacity(t *testing.T) {
 // TestRateLimiterActualThrottling verifies that rate limiting actually throttles requests.
 // This test demonstrates that the rate limiter enforces the per-minute limit.
 func TestRateLimiterActualThrottling(t *testing.T) {
+	DisableRateLimit = false
+	defer func() { DisableRateLimit = true }()
+
 	// Skip in short mode as this test takes time
 	if testing.Short() {
 		t.Skip("Skipping throttling test in short mode")

@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 )
@@ -45,6 +46,38 @@ func TestSearchParamsValidation(t *testing.T) {
 			name: "Missing API key",
 			params: SearchParams{
 				Query: "test",
+			},
+			shouldErr: true,
+		},
+		{
+			name: "Invalid page",
+			params: SearchParams{
+				APIKey: "test-key",
+				Page:   -1,
+			},
+			shouldErr: true,
+		},
+		{
+			name: "Invalid sort",
+			params: SearchParams{
+				APIKey: "test-key",
+				Sort:   "invalid",
+			},
+			shouldErr: true,
+		},
+		{
+			name: "Invalid begin date format",
+			params: SearchParams{
+				APIKey:    "test-key",
+				BeginDate: "2024-01-01",
+			},
+			shouldErr: true,
+		},
+		{
+			name: "Invalid end date format",
+			params: SearchParams{
+				APIKey:  "test-key",
+				EndDate: "2024/01/01",
 			},
 			shouldErr: true,
 		},
@@ -74,9 +107,9 @@ func TestSearchParamsValidation(t *testing.T) {
 
 			// Temporarily override API base URL for testing
 			originalURL := APIBaseURL
+			APIBaseURL = server.URL
 			defer func() {
-				// This won't work because APIBaseURL is const, but shows intent
-				_ = originalURL
+				APIBaseURL = originalURL
 			}()
 
 			_, err := SearchArticles(tt.params)
@@ -84,8 +117,7 @@ func TestSearchParamsValidation(t *testing.T) {
 			if tt.shouldErr && err == nil {
 				t.Error("Expected error but got none")
 			}
-			if !tt.shouldErr && err != nil && err.Error() != "API key is required" {
-				// We expect "API key is required" for missing key test
+			if !tt.shouldErr && err != nil {
 				t.Errorf("Unexpected error: %v", err)
 			}
 		})
@@ -108,6 +140,31 @@ func TestBuildRequestURL(t *testing.T) {
 			want: "q=climate+change&api-key=test-key",
 		},
 		{
+			name: "With structured filters",
+			params: SearchParams{
+				Query:  "tech",
+				APIKey: "test-key",
+				Filters: &Filters{
+					NewsDesk:    []string{"Science", "Technology"},
+					SectionName: []string{"Business"},
+					PubYear:     2024,
+				},
+			},
+			want: `fq=news_desk:("Science" "Technology") AND section_name:("Business") AND pub_year:2024`,
+		},
+		{
+			name: "With mixed filters",
+			params: SearchParams{
+				Query:       "tech",
+				APIKey:      "test-key",
+				FilterQuery: `source:("NYT")`,
+				Filters: &Filters{
+					Glocations: []string{"New York"},
+				},
+			},
+			want: `fq=(source:("NYT")) AND (glocations:("New York"))`,
+		},
+		{
 			name: "With date range",
 			params: SearchParams{
 				Query:     "technology",
@@ -116,15 +173,6 @@ func TestBuildRequestURL(t *testing.T) {
 				APIKey:    "test-key",
 			},
 			want: "begin_date=20240101&end_date=20241231",
-		},
-		{
-			name: "With filter query",
-			params: SearchParams{
-				Query:       "news",
-				FilterQuery: `news_desk:("Technology")`,
-				APIKey:      "test-key",
-			},
-			want: "fq=news_desk",
 		},
 		{
 			name: "With pagination",
@@ -148,20 +196,39 @@ func TestBuildRequestURL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			url, err := buildRequestURL(tt.params)
+			uStr, err := buildRequestURL(tt.params)
 			if err != nil {
 				t.Errorf("buildRequestURL() error = %v", err)
 				return
 			}
 
-			// Check if the URL contains expected parts
-			if url == "" {
-				t.Error("buildRequestURL() returned empty URL")
+			u, err := url.Parse(uStr)
+			if err != nil {
+				t.Errorf("failed to parse URL: %v", err)
+				return
 			}
 
-			// URL should contain the base URL
-			if len(url) < len(APIBaseURL) {
-				t.Error("URL is too short")
+			// Check query params manually because order might differ
+			qParams := u.Query()
+
+			// Decode 'want' string to map
+			wantParams, _ := url.ParseQuery(tt.want)
+
+			for k, v := range wantParams {
+				got := qParams.Get(k)
+				want := v[0]
+				if k == "fq" {
+					// Unescape for easier comparison if needed, but here we just check raw string logic
+					// The buildRequestURL does not URL-encode the values yet?
+					// Wait, buildRequestURL returns baseURL.String() which encodes the query.
+					// So uStr is encoded. u.Query() decodes it.
+					// So we are comparing decoded values.
+				}
+				if got != want {
+					// Check for loose match on FQ due to map ordering?
+					// Ideally we should sort the parts of FQ, but the implementation order is fixed.
+					t.Errorf("param %s = %s, want %s", k, got, want)
+				}
 			}
 		})
 	}
@@ -184,6 +251,13 @@ func TestSearchArticlesWithContext(t *testing.T) {
 		json.NewEncoder(w).Encode(response)
 	}))
 	defer server.Close()
+
+	// Temporarily override API base URL for testing
+	originalURL := APIBaseURL
+	APIBaseURL = server.URL
+	defer func() {
+		APIBaseURL = originalURL
+	}()
 
 	t.Run("Context timeout", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
@@ -295,6 +369,23 @@ func TestSearchParamsStructure(t *testing.T) {
 
 	if params.Page != 0 {
 		t.Error("Page not set correctly")
+	}
+}
+
+func TestBuildFilterQuery(t *testing.T) {
+	filters := &Filters{
+		NewsDesk: []string{"Politics", "Washington"},
+		PubYear:  2024,
+	}
+
+	got := buildFilterQuery(filters)
+
+	// Check for components rather than exact string due to map iteration (though slice iteration is stable)
+	// Actually struct fields are iterated in order in buildFilterQuery, so output is deterministic.
+
+	expected := `news_desk:("Politics" "Washington") AND pub_year:2024`
+	if got != expected {
+		t.Errorf("buildFilterQuery() = %s, want %s", got, expected)
 	}
 }
 
