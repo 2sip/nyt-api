@@ -98,11 +98,10 @@ func GetRSSFeedWithContext(ctx context.Context, section string) (*RSSFeed, error
 		section = "HomePage"
 	}
 
-	// Rate limiting might not be strictly required for RSS as per docs "No API key is required",
-	// but it's good practice to respect general site limits.
-	// However, usually RSS feeds are cached and served statically.
-	// We'll skip rate limiting for RSS to be safe or use a separate limiter if needed.
-	// For now, let's assume standard scraping etiquette applies.
+	// Apply rate limiting for consistency with all other APIs
+	if err := waitForRateLimit(ctx); err != nil {
+		return nil, fmt.Errorf("rate limiter error: %w", err)
+	}
 
 	reqURL, err := buildRSSURL(section)
 	if err != nil {
