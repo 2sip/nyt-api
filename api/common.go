@@ -17,6 +17,11 @@
 
 package nytapi
 
+import (
+	"fmt"
+	"time"
+)
+
 // FilterQuery represents advanced filter options for the Article Search API.
 // These fields can be used to construct complex Lucene-syntax filter queries.
 // Most users should use the SearchParams.FilterQuery string field instead.
@@ -178,4 +183,61 @@ type ArticleSearchResult struct {
 
 	// Resp contains the actual search results and metadata.
 	Resp *Response `json:"response,omitempty"`
+}
+
+// ValidationError represents an invalid parameter error
+type ValidationError struct {
+	Field   string
+	Message string
+}
+
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("validation error on field '%s': %s", e.Field, e.Message)
+}
+
+// RateLimitError represents a rate limit exceeded error
+type RateLimitError struct {
+	RetryAfter time.Duration
+}
+
+func (e *RateLimitError) Error() string {
+	return fmt.Sprintf("rate limit exceeded, retry after %v", e.RetryAfter)
+}
+
+// APIError represents an HTTP error from the NYT API
+type APIError struct {
+	StatusCode int
+	Message    string
+	Response   string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("API error %d: %s", e.StatusCode, e.Message)
+}
+
+// IsClientError returns true for 4xx errors
+func (e *APIError) IsClientError() bool {
+	return e.StatusCode >= 400 && e.StatusCode < 500
+}
+
+// IsServerError returns true for 5xx errors
+func (e *APIError) IsServerError() bool {
+	return e.StatusCode >= 500
+}
+
+// NetworkError represents a network/connection error
+type NetworkError struct {
+	Err error
+	URL string
+}
+
+func (e *NetworkError) Error() string {
+	if e.URL != "" {
+		return fmt.Sprintf("network error for %s: %v", e.URL, e.Err)
+	}
+	return fmt.Sprintf("network error: %v", e.Err)
+}
+
+func (e *NetworkError) Unwrap() error {
+	return e.Err
 }
