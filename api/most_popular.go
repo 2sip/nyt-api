@@ -62,7 +62,7 @@ type PopularMedia struct {
 	SubType                string          `json:"subtype,omitempty"`
 	Caption                string          `json:"caption,omitempty"`
 	Copyright              string          `json:"copyright,omitempty"`
-	ApprovedForSyndication bool            `json:"approved_for_syndication,omitempty"`
+	ApprovedForSyndication int             `json:"approved_for_syndication,omitempty"`
 	MediaMetadata          []MediaMetadata `json:"media-metadata,omitempty"`
 }
 

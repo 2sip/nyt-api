@@ -29,7 +29,24 @@
         <header>
             <h1>🗞️ NY Times Article Search</h1>
             <p class="subtitle">Search articles from 1851 to present</p>
+        <header>
+            <h1>🗞️ NY Times Article Search</h1>
+            <p class="subtitle">Search articles from 1851 to present</p>
         </header>
+
+        <!-- Tabs Navigation -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-tab="search">Article Search</button>
+            <button class="tab-btn" data-tab="topstories">Top Stories</button>
+            <button class="tab-btn" data-tab="mostpopular">Most Popular</button>
+            <button class="tab-btn" data-tab="timeswire">Times Wire</button>
+            <button class="tab-btn" data-tab="books">Books</button>
+            <button class="tab-btn" data-tab="archive">Archive</button>
+            <button class="tab-btn" data-tab="rss">RSS</button>
+        </nav>
+
+        <!-- Tab Content: Article Search (Default) -->
+        <section id="tab-search" class="tab-content active">
 
         <!-- API Key Configuration -->
         <section class="api-key-section">
@@ -152,7 +169,210 @@
             <h2>📰 Search Results</h2>
             <div id="results-meta" class="results-meta"></div>
             <div id="results" class="results"></div>
+            <div id="results" class="results"></div>
             <div id="pagination" class="pagination"></div>
+        </section>
+        </section> <!-- End tab-search -->
+
+        <!-- Tab Content: Top Stories -->
+        <section id="tab-topstories" class="tab-content">
+            <h2>🔥 Top Stories</h2>
+            <form id="topstories-form">
+                <div class="form-group">
+                    <label for="ts-section">Section</label>
+                    <select id="ts-section">
+                        <option value="home">Home</option>
+                        <option value="world">World</option>
+                        <option value="us">U.S.</option>
+                        <option value="politics">Politics</option>
+                        <option value="nyregion">N.Y. Region</option>
+                        <option value="business">Business</option>
+                        <option value="opinion">Opinion</option>
+                        <option value="science">Science</option>
+                        <option value="health">Health</option>
+                        <option value="sports">Sports</option>
+                        <option value="arts">Arts</option>
+                        <option value="books">Books</option>
+                        <option value="movies">Movies</option>
+                        <option value="theater">Theater</option>
+                        <option value="sundayreview">Sunday Review</option>
+                        <option value="fashion">Fashion</option>
+                        <option value="tmagazine">T Magazine</option>
+                        <option value="food">Food</option>
+                        <option value="travel">Travel</option>
+                        <option value="magazine">Magazine</option>
+                        <option value="realestate">Real Estate</option>
+                        <option value="automobiles">Automobiles</option>
+                        <option value="obituaries">Obituaries</option>
+                        <option value="insider">Insider</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Get Top Stories</button>
+            </form>
+            <div id="ts-results" class="results-container"></div>
+        </section>
+
+        <!-- Placeholders for other tabs -->
+        <!-- Tab Content: Most Popular -->
+        <section id="tab-mostpopular" class="tab-content">
+            <h2>📈 Most Popular Articles</h2>
+            <form id="mostpopular-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="mp-type">Type</label>
+                        <select id="mp-type">
+                            <option value="viewed">Most Viewed</option>
+                            <option value="emailed">Most Emailed</option>
+                            <option value="shared">Most Shared</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="mp-period">Period</label>
+                        <select id="mp-period">
+                            <option value="1">1 Day</option>
+                            <option value="7">7 Days</option>
+                            <option value="30">30 Days</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="mp-share-type-group" class="form-group" style="display: none;">
+                    <label for="mp-share-type">Share Type</label>
+                    <select id="mp-share-type">
+                        <option value="facebook">Facebook</option>
+                        <option value="twitter">Twitter</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Get Most Popular</button>
+            </form>
+            <div id="mp-results" class="results-container"></div>
+        </section>
+        <!-- Tab Content: Times Wire -->
+        <section id="tab-timeswire" class="tab-content">
+            <h2>📨 Times Wire (Latest News)</h2>
+            <form id="timeswire-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tw-source">Source</label>
+                        <select id="tw-source">
+                            <option value="all">All</option>
+                            <option value="nyt">New York Times</option>
+                            <option value="inyt">International NYT</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tw-section">Section</label>
+                        <select id="tw-section">
+                            <option value="all">All</option>
+                            <option value="world">World</option>
+                            <option value="us">U.S.</option>
+                            <option value="business">Business</option>
+                            <option value="technology">Technology</option>
+                            <option value="science">Science</option>
+                            <option value="health">Health</option>
+                            <option value="sports">Sports</option>
+                            <option value="arts">Arts</option>
+                            <option value="books">Books</option>
+                            <option value="movies">Movies</option>
+                            <option value="theater">Theater</option>
+                            <option value="fashion">Fashion</option>
+                            <option value="food">Food</option>
+                            <option value="travel">Travel</option>
+                            <option value="magazine">Magazine</option>
+                            <option value="realestate">Real Estate</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tw-limit">Limit</label>
+                        <input type="number" id="tw-limit" min="1" max="500" value="20">
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Get Latest News</button>
+            </form>
+            <div id="tw-results" class="results-container"></div>
+        </section>
+        <!-- Tab Content: Books -->
+        <section id="tab-books" class="tab-content">
+            <h2>📚 Best Sellers Books</h2>
+            <form id="books-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="bk-action">Action</label>
+                        <select id="bk-action">
+                            <option value="list">Best Seller List</option>
+                            <option value="overview">Overview</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bk-date">Date (YYYY-MM-DD or 'current')</label>
+                        <input type="text" id="bk-date" value="current" placeholder="YYYY-MM-DD or current">
+                    </div>
+                </div>
+                <div id="bk-list-group" class="form-group">
+                    <label for="bk-list-name">List Name (e.g., hard-cover-fiction)</label>
+                    <input type="text" id="bk-list-name" value="hardcover-fiction" placeholder="e.g. hardcover-fiction">
+                </div>
+                <button type="submit" class="btn-primary">Get Books</button>
+            </form>
+            <div id="bk-results" class="results-container"></div>
+        </section>
+        <!-- Tab Content: Archive -->
+        <section id="tab-archive" class="tab-content">
+            <h2>🗄️ NYT Archive</h2>
+            <form id="archive-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ar-year">Year</label>
+                        <input type="number" id="ar-year" min="1851" max="2030" value="2024">
+                    </div>
+                    <div class="form-group">
+                        <label for="ar-month">Month</label>
+                        <select id="ar-month">
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Get Archive Metadata</button>
+            </form>
+            <div id="ar-results" class="results-container"></div>
+        </section>
+        <!-- Tab Content: RSS Content -->
+        <section id="tab-rss" class="tab-content">
+            <h2>📡 RSS Feeds</h2>
+            <form id="rss-form">
+                <div class="form-group">
+                    <label for="rss-section">Section</label>
+                    <select id="rss-section">
+                        <option value="HomePage">Home Page</option>
+                        <option value="World">World</option>
+                        <option value="US">U.S.</option>
+                        <option value="Business">Business</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Sports">Sports</option>
+                        <option value="Science">Science</option>
+                        <option value="Health">Health</option>
+                        <option value="Arts">Arts</option>
+                        <option value="Books">Books</option>
+                        <option value="Movies">Movies</option>
+                        <option value="Theater">Theater</option>
+                        <option value="FashionandStyle">Fashion & Style</option>
+                        <option value="Food">Food</option>
+                        <option value="Travel">Travel</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Get RSS Feed</button>
+            </form>
+            <div id="rss-results" class="results-container"></div>
         </section>
     </div>
 

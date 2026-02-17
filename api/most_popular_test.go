@@ -204,3 +204,50 @@ func TestGetMostPopular_InvalidParams(t *testing.T) {
 		}
 	}
 }
+
+func TestGetMostViewed_ApprovedForSyndicationType(t *testing.T) {
+	// detailed mock response with approved_for_syndication as a number
+	mockResponse := `{
+		"status": "OK",
+		"results": [
+			{
+				"title": "Test Article",
+				"media": [
+					{
+						"type": "image",
+						"approved_for_syndication": 1
+					}
+				]
+			}
+		]
+	}`
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(mockResponse))
+	}))
+	defer server.Close()
+
+	originalURL := MostPopularBaseURL
+	MostPopularBaseURL = server.URL
+	defer func() {
+		MostPopularBaseURL = originalURL
+	}()
+
+	result, err := GetMostViewed(1, "test-key")
+	if err != nil {
+		t.Fatalf("GetMostViewed failed: %v", err)
+	}
+
+	if len(result.Results) == 0 {
+		t.Fatal("Expected at least one result")
+	}
+
+	if len(result.Results[0].Media) == 0 {
+		t.Fatal("Expected at least one media item")
+	}
+
+	if result.Results[0].Media[0].ApprovedForSyndication != 1 {
+		t.Errorf("Expected ApprovedForSyndication to be 1, got %v", result.Results[0].Media[0].ApprovedForSyndication)
+	}
+}
