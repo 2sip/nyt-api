@@ -19,10 +19,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"sync"
 
+	nytapi "nyt_api/api"
 	"nyt_api/mcp-server/cache"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -165,6 +167,31 @@ func NewServer(config *Config) (*Server, error) {
 	return server, nil
 }
 
+// formatError formats an error into a user-friendly string
+func formatError(err error) string {
+	var rateLimitErr *nytapi.RateLimitError
+	if errors.As(err, &rateLimitErr) {
+		return fmt.Sprintf("Rate limit exceeded. Please retry after %v.", rateLimitErr.RetryAfter)
+	}
+
+	var valErr *nytapi.ValidationError
+	if errors.As(err, &valErr) {
+		return fmt.Sprintf("Invalid parameters: field '%s' - %s", valErr.Field, valErr.Message)
+	}
+
+	var apiErr *nytapi.APIError
+	if errors.As(err, &apiErr) {
+		return fmt.Sprintf("NYT API Error (%d): %s", apiErr.StatusCode, apiErr.Message)
+	}
+
+	var netErr *nytapi.NetworkError
+	if errors.As(err, &netErr) {
+		return fmt.Sprintf("Network error: %v", netErr)
+	}
+
+	return fmt.Sprintf("Error: %v", err)
+}
+
 // registerTools registers MCP tools
 func (s *Server) registerTools() {
 	// Register search_articles tool
@@ -297,7 +324,7 @@ func (s *Server) handleSearchArticles(
 			IsError: true,
 			Content: []mcp.Content{
 				&mcp.TextContent{
-					Text: fmt.Sprintf("Error searching articles: %v", err),
+					Text: formatError(err),
 				},
 			},
 		}, nil, nil
@@ -428,7 +455,7 @@ func (s *Server) handleGetArchive(
 	output, err := s.client.GetArchive(ctx, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
 	}
 
 	s.statsTracker.IncrementSuccessfulRequests()
@@ -463,7 +490,7 @@ func (s *Server) handleGetBooksList(
 	output, err := s.client.GetBooksList(ctx, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
 	}
 
 	s.statsTracker.IncrementSuccessfulRequests()
@@ -498,7 +525,7 @@ func (s *Server) handleGetBooksOverview(
 	output, err := s.client.GetBooksOverview(ctx, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
 	}
 
 	s.statsTracker.IncrementSuccessfulRequests()
@@ -533,7 +560,7 @@ func (s *Server) handleGetMostPopular(
 	output, err := s.client.GetMostPopular(ctx, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
 	}
 
 	s.statsTracker.IncrementSuccessfulRequests()
@@ -568,7 +595,7 @@ func (s *Server) handleGetRSS(
 	output, err := s.client.GetRSS(ctx, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
 	}
 
 	s.statsTracker.IncrementSuccessfulRequests()
@@ -603,7 +630,7 @@ func (s *Server) handleGetTimesWire(
 	output, err := s.client.GetTimesWire(ctx, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
 	}
 
 	s.statsTracker.IncrementSuccessfulRequests()
@@ -638,7 +665,7 @@ func (s *Server) handleGetTopStories(
 	output, err := s.client.GetTopStories(ctx, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Error: %v", err)}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
 	}
 
 	s.statsTracker.IncrementSuccessfulRequests()

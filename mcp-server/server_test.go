@@ -19,10 +19,135 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
+
+	nytapi "nyt_api/api"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+// TestFormatError tests that errors are formatted correctly
+func TestFormatError(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		expected string
+	}{
+		{
+			name:     "RateLimitError",
+			err:      &nytapi.RateLimitError{RetryAfter: 5 * time.Second},
+			expected: "Rate limit exceeded. Please retry after 5s.",
+		},
+		{
+			name:     "ValidationError",
+			err:      &nytapi.ValidationError{Field: "q", Message: "cannot be empty"},
+			expected: "Invalid parameters: field 'q' - cannot be empty",
+		},
+		{
+			name:     "APIError",
+			err:      &nytapi.APIError{StatusCode: 404, Message: "Not Found"},
+			expected: "NYT API Error (404): Not Found",
+		},
+		{
+			name:     "NetworkError",
+			err:      &nytapi.NetworkError{Err: errors.New("timeout"), URL: "http://example.com"},
+			expected: "Network error: network error for http://example.com: timeout",
+		},
+		{
+			name:     "GenericError",
+			err:      errors.New("something went wrong"),
+			expected: "Error: something went wrong",
+		},
+		{
+			name:     "WrappedRateLimitError",
+			err:      fmt.Errorf("wrapped: %w", &nytapi.RateLimitError{RetryAfter: 1 * time.Minute}),
+			expected: "Rate limit exceeded. Please retry after 1m0s.",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := formatError(tt.err)
+			if result != tt.expected {
+				t.Errorf("expected %q, got %q", tt.expected, result)
+			}
+		})
+	}
+}
+
+// TestHandleGetTopStories tests the get_top_stories handler with a mock API
+func TestHandleGetTopStories(t *testing.T) {
+	// Mock API server
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/home.json" {
+			t.Errorf("Expected path /home.json, got %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{
+            "status": "OK",
+            "num_results": 1,
+            "results": [
+                {
+                    "title": "Test Story"
+                }
+            ]
+        }`))
+	}))
+	defer ts.Close()
+
+	// Override Base URL
+	originalURL := nytapi.TopStoriesBaseURL
+	nytapi.TopStoriesBaseURL = ts.URL
+	defer func() { nytapi.TopStoriesBaseURL = originalURL }()
+
+	// Create server
+	config := &Config{
+		APIKey:        "test-key",
+		CacheSize:     100,
+		CacheTTL:      1 * time.Minute,
+		ServerName:    "test-server",
+		ServerVersion: "1.0.0",
+	}
+	server, err := NewServer(config)
+	if err != nil {
+		t.Fatalf("Failed to create server: %v", err)
+	}
+
+	// Call handler directly
+	ctx := context.Background()
+	req := &mcp.CallToolRequest{}
+	input := TopStoriesInput{Section: "home"}
+
+	result, _, err := server.handleGetTopStories(ctx, req, input)
+	if err != nil {
+		t.Fatalf("Handler returned error: %v", err)
+	}
+
+	if result.IsError {
+		t.Errorf("Result indicates error: %v", result.Content)
+	}
+
+	// Verify content
+	if len(result.Content) == 0 {
+		t.Fatal("No content returned")
+	}
+
+	textContent, ok := result.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatal("Content is not TextContent")
+	}
+
+	expectedText := "Top Stories returned 1 results."
+	if textContent.Text != expectedText {
+		t.Errorf("Expected text %q, got %q", expectedText, textContent.Text)
+	}
+}
 
 // TestWorkerPoolConcurrency tests that the worker pool handles concurrent operations
 func TestWorkerPoolConcurrency(t *testing.T) {
