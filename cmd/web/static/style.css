@@ -447,3 +447,68 @@ footer a {
         flex-direction: column;
     }
 }
+
+/* Filter Builder */
+.filter-builder {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.filter-input-group {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+}
+
+.filter-builder select {
+    width: 150px;
+}
+
+.active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 0;
+}
+
+.filter-chip {
+    background: #e8f0fe;
+    color: #1a73e8;
+    padding: 6px 12px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    border: 1px solid #d2e3fc;
+}
+
+.filter-chip button {
+    background: none;
+    border: none;
+    color: #1a73e8;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+}
+
+.filter-chip button:hover {
+    background: rgba(26, 115, 232, 0.1);
+}
+
+@media (max-width: 768px) {
+    .filter-builder {
+        flex-direction: column;
+    }
+    
+    .filter-builder select {
+        width: 100%;
+    }
+}

@@ -100,9 +100,23 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="filter-query">Filter Query (optional)</label>
-                    <input type="text" id="filter-query" placeholder='e.g., news_desk:("Technology" "Science")'>
-                    <span class="hint">Use Lucene syntax for advanced filtering</span>
+                    <label>Filter Builder</label>
+                    <div class="filter-builder">
+                        <select id="filter-field">
+                            <option value="news_desk">News Desk</option>
+                            <option value="section_name">Section</option>
+                            <option value="glocations">Location</option>
+                            <option value="persons">Person</option>
+                            <option value="organizations">Organization</option>
+                            <option value="pub_year">Year</option>
+                        </select>
+                        <div class="filter-input-group">
+                            <input type="text" id="filter-value" placeholder="Value (e.g. Technology)">
+                            <button type="button" id="add-filter-btn" class="btn-secondary">Add</button>
+                        </div>
+                    </div>
+                    <div id="active-filters" class="active-filters"></div>
+                    <input type="hidden" id="filter-query">
                 </div>
 
                 <div class="form-row">
