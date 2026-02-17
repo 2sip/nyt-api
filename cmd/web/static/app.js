@@ -261,9 +261,9 @@ function displayResults(data) {
     resultsSection.style.display = 'block';
     
     // Display metadata
-    const totalHits = data.response.metadata?.hits || 0;
-    const offset = data.response.metadata?.offset || 0;
-    const responseTime = data.response.metadata?.time || 0;
+    const totalHits = data.response.meta?.hits || 0;
+    const offset = data.response.meta?.offset || 0;
+    const responseTime = data.response.meta?.time || 0;
     
     resultsMeta.innerHTML = `
         <strong>${totalHits.toLocaleString()}</strong> articles found 
