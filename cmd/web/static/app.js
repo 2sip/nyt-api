@@ -18,6 +18,7 @@
 // State management
 let currentAPIKey = '';
 let currentKeySource = 'manual';
+let activeFilters = [];
 
 // Check environment variable on page load
 document.addEventListener('DOMContentLoaded', () => {
@@ -40,6 +41,15 @@ function setupEventListeners() {
 
     // Search form
     document.getElementById('search-form').addEventListener('submit', handleSearch);
+
+    // Filter Builder
+    document.getElementById('add-filter-btn').addEventListener('click', handleAddFilter);
+    document.getElementById('filter-value').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault(); // Prevent form submit
+            handleAddFilter();
+        }
+    });
 }
 
 // Check if environment variable is available
@@ -345,4 +355,69 @@ function hideError() {
 
 function hideResults() {
     document.getElementById('results-section').style.display = 'none';
+}
+
+// Filter Builder Functions
+
+function handleAddFilter() {
+    const fieldSelect = document.getElementById('filter-field');
+    const valueInput = document.getElementById('filter-value');
+    
+    const field = fieldSelect.value;
+    const label = fieldSelect.options[fieldSelect.selectedIndex].text;
+    const value = valueInput.value.trim();
+    
+    if (!value) return;
+    
+    // Add to active filters
+    activeFilters.push({ field, label, value });
+    
+    // Reset input
+    valueInput.value = '';
+    
+    // Update UI
+    renderFilters();
+    updateFilterQuery();
+}
+
+function removeFilter(index) {
+    activeFilters.splice(index, 1);
+    renderFilters();
+    updateFilterQuery();
+}
+
+function renderFilters() {
+    const container = document.getElementById('active-filters');
+    container.innerHTML = '';
+    
+    activeFilters.forEach((filter, index) => {
+        const chip = document.createElement('div');
+        chip.className = 'filter-chip';
+        chip.innerHTML = `
+            <span><strong>${filter.label}:</strong> ${filter.value}</span>
+            <button type="button" onclick="removeFilter(${index})">×</button>
+        `;
+        container.appendChild(chip);
+    });
+}
+
+function updateFilterQuery() {
+    // Group values by field
+    const groups = {};
+    activeFilters.forEach(filter => {
+        if (!groups[filter.field]) {
+            groups[filter.field] = [];
+        }
+        groups[filter.field].push(`"${filter.value}"`);
+    });
+    
+    // Construct Lucene query: field:("val1" "val2") AND ...
+    const parts = [];
+    for (const [field, values] of Object.entries(groups)) {
+        parts.push(`${field}:(${values.join(' ')})`);
+    }
+    
+    const fq = parts.join(' AND ');
+    document.getElementById('filter-query').value = fq;
+    console.log('Constructed FQ:', fq);
 }
