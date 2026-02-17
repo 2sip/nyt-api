@@ -20,6 +20,7 @@ package nytapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -286,6 +287,8 @@ func TestSearchArticlesWithContext(t *testing.T) {
 		_, err := SearchArticlesWithContext(ctx, params)
 		if err == nil {
 			t.Error("Expected cancellation error")
+		} else if !errors.Is(err, context.Canceled) {
+			t.Errorf("Expected context.Canceled error, got %v", err)
 		}
 	})
 }

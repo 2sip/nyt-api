@@ -101,18 +101,18 @@ func GetContent(source, section string, limit, offset int, apiKey string) (*Wire
 // GetContentWithContext retrieves a stream of articles with context support.
 func GetContentWithContext(ctx context.Context, source, section string, limit, offset int, apiKey string) (*WireResponse, error) {
 	if apiKey == "" {
-		return nil, fmt.Errorf("API key is required")
+		return nil, &ValidationError{Field: "apiKey", Message: "API key is required"}
 	}
-
 	if source == "" {
-		source = "all"
+		return nil, &ValidationError{Field: "source", Message: "source is required"}
 	}
 	if section == "" {
-		section = "all"
+		return nil, &ValidationError{Field: "section", Message: "section is required"}
 	}
 
+	// Apply rate limiting
 	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second}
 	}
 
 	reqURL, err := buildContentURL(source, section, limit, offset, apiKey)

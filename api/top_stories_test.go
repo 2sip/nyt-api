@@ -19,6 +19,7 @@ package nytapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -73,5 +74,24 @@ func TestGetTopStories_InvalidParams(t *testing.T) {
 	_, err := GetTopStories("home", "")
 	if err == nil {
 		t.Error("Expected error for empty API key")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "apiKey" {
+			t.Errorf("Expected error on field 'apiKey', got '%s'", valErr.Field)
+		}
+	}
+
+	_, err = GetTopStories("", "test-key")
+	if err == nil {
+		t.Error("Expected error for empty section")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "section" {
+			t.Errorf("Expected error on field 'section', got '%s'", valErr.Field)
+		}
 	}
 }

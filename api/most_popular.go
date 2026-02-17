@@ -93,7 +93,7 @@ func GetMostEmailed(period int, apiKey string) (*PopularResponse, error) {
 
 // GetMostEmailedWithContext retrieves the most emailed articles with context support.
 func GetMostEmailedWithContext(ctx context.Context, period int, apiKey string) (*PopularResponse, error) {
-	return getPopularArticles(ctx, "emailed", period, "", apiKey)
+	return getPopularArticles(ctx, "emailed", "", period, "", apiKey)
 }
 
 // GetMostShared retrieves the most shared articles for the specified period and share type.
@@ -108,7 +108,7 @@ func GetMostShared(period int, shareType, apiKey string) (*PopularResponse, erro
 
 // GetMostSharedWithContext retrieves the most shared articles with context support.
 func GetMostSharedWithContext(ctx context.Context, period int, shareType, apiKey string) (*PopularResponse, error) {
-	return getPopularArticles(ctx, "shared", period, shareType, apiKey)
+	return getPopularArticles(ctx, "shared", "", period, shareType, apiKey)
 }
 
 // GetMostViewed retrieves the most viewed articles for the specified period.
@@ -122,20 +122,26 @@ func GetMostViewed(period int, apiKey string) (*PopularResponse, error) {
 
 // GetMostViewedWithContext retrieves the most viewed articles with context support.
 func GetMostViewedWithContext(ctx context.Context, period int, apiKey string) (*PopularResponse, error) {
-	return getPopularArticles(ctx, "viewed", period, "", apiKey)
+	return getPopularArticles(ctx, "viewed", "", period, "", apiKey)
 }
 
-func getPopularArticles(ctx context.Context, resourceType string, period int, shareType, apiKey string) (*PopularResponse, error) {
+func getPopularArticles(ctx context.Context, resourceType, section string, period int, shareType, apiKey string) (*PopularResponse, error) {
 	if apiKey == "" {
-		return nil, fmt.Errorf("API key is required")
+		return nil, &ValidationError{Field: "apiKey", Message: "API key is required"}
 	}
-
+	if resourceType == "" {
+		return nil, &ValidationError{Field: "resourceType", Message: "resource type is required"}
+	}
+	if section == "" {
+		return nil, &ValidationError{Field: "section", Message: "section is required"}
+	}
 	if period != 1 && period != 7 && period != 30 {
-		return nil, fmt.Errorf("period must be 1, 7, or 30")
+		return nil, &ValidationError{Field: "period", Message: fmt.Sprintf("invalid period: %d (must be 1, 7, or 30)", period)}
 	}
 
+	// Apply rate limiting
 	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second}
 	}
 
 	reqURL, err := buildPopularURL(resourceType, period, shareType, apiKey)

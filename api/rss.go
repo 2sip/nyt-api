@@ -100,7 +100,7 @@ func GetRSSFeedWithContext(ctx context.Context, section string) (*RSSFeed, error
 
 	// Apply rate limiting for consistency with all other APIs
 	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second}
 	}
 
 	reqURL, err := buildRSSURL(section)
