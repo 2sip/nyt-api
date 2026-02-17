@@ -291,6 +291,66 @@ func TestSearchArticlesWithContext(t *testing.T) {
 			t.Errorf("Expected context.Canceled error, got %v", err)
 		}
 	})
+
+	t.Run("API Error", func(t *testing.T) {
+		// Mock server returning 500
+		server500 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Write([]byte("Internal Server Error"))
+		}))
+		defer server500.Close()
+
+		originalURL := APIBaseURL
+		APIBaseURL = server500.URL
+		defer func() {
+			APIBaseURL = originalURL
+		}()
+
+		params := SearchParams{
+			Query:  "test",
+			APIKey: "test-key",
+		}
+
+		ctx := context.Background()
+		_, err := SearchArticlesWithContext(ctx, params)
+		if err == nil {
+			t.Error("Expected API error")
+		} else {
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) {
+				t.Errorf("Expected APIError, got %T: %v", err, err)
+			} else if apiErr.StatusCode != 500 {
+				t.Errorf("Expected status 500, got %d", apiErr.StatusCode)
+			} else if !apiErr.IsServerError() {
+				t.Error("Expected IsServerError() to be true")
+			}
+		}
+	})
+
+	t.Run("Network Error", func(t *testing.T) {
+		// Set invalid URL to force network error
+		originalURL := APIBaseURL
+		APIBaseURL = "http://invalid-url-that-does-not-exist"
+		defer func() {
+			APIBaseURL = originalURL
+		}()
+
+		params := SearchParams{
+			Query:  "test",
+			APIKey: "test-key",
+		}
+
+		ctx := context.Background()
+		_, err := SearchArticlesWithContext(ctx, params)
+		if err == nil {
+			t.Error("Expected network error")
+		} else {
+			var netErr *NetworkError
+			if !errors.As(err, &netErr) {
+				t.Errorf("Expected NetworkError, got %T: %v", err, err)
+			}
+		}
+	})
 }
 
 // TestArticleSearchResultParsing tests JSON parsing

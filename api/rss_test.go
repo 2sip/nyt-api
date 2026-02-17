@@ -99,6 +99,51 @@ func TestGetRSSFeed(t *testing.T) {
 	if item.Media.URL != "https://static01.nyt.com/images/2024/01/01/technology/01test/01test-moth.jpg" {
 		t.Errorf("Expected media URL, got '%s'", item.Media.URL)
 	}
+	// Test API Error
+	t.Run("API Error", func(t *testing.T) {
+		server500 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Write([]byte("Internal Server Error"))
+		}))
+		defer server500.Close()
+
+		originalURL := RSSBaseURL
+		RSSBaseURL = server500.URL
+		defer func() {
+			RSSBaseURL = originalURL
+		}()
+
+		_, err := GetRSSFeed("Technology")
+		if err == nil {
+			t.Error("Expected API error")
+		} else {
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) {
+				t.Errorf("Expected APIError, got %T: %v", err, err)
+			} else if apiErr.StatusCode != 500 {
+				t.Errorf("Expected status 500, got %d", apiErr.StatusCode)
+			}
+		}
+	})
+
+	// Test Network Error
+	t.Run("Network Error", func(t *testing.T) {
+		originalURL := RSSBaseURL
+		RSSBaseURL = "http://invalid-url-that-does-not-exist"
+		defer func() {
+			RSSBaseURL = originalURL
+		}()
+
+		_, err := GetRSSFeed("Technology")
+		if err == nil {
+			t.Error("Expected network error")
+		} else {
+			var netErr *NetworkError
+			if !errors.As(err, &netErr) {
+				t.Errorf("Expected NetworkError, got %T: %v", err, err)
+			}
+		}
+	})
 }
 
 func TestRSSFeedParsing(t *testing.T) {
@@ -127,15 +172,11 @@ func TestRSSFeedParsing(t *testing.T) {
 }
 
 func TestGetRSSFeed_InvalidParams(t *testing.T) {
-	_, err := GetRSSFeed("")
-	if err == nil {
-		t.Error("Expected error for empty section")
-	} else {
-		var valErr *ValidationError
-		if !errors.As(err, &valErr) {
-			t.Errorf("Expected ValidationError, got %T: %v", err, err)
-		} else if valErr.Field != "section" {
-			t.Errorf("Expected error on field 'section', got '%s'", valErr.Field)
-		}
+	// Empty section should default to "HomePage" and not return error
+	feed, err := GetRSSFeed("")
+	if err != nil {
+		t.Errorf("Expected no error for empty section (should default to HomePage), got %v", err)
+	} else if feed == nil {
+		t.Error("Expected feed to be returned")
 	}
 }
