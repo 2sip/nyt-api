@@ -197,6 +197,48 @@ params := nytapi.SearchParams{
 }
 ```
 
+## Error Handling
+
+The client uses structured error types to provide detailed information about failures.
+
+### Error Types
+
+- **ValidationError**: Invalid parameters (e.g., missing API key, empty query).
+- **RateLimitError**: API rate limit exceeded. Contains `RetryAfter` duration.
+- **APIError**: Non-200 response from the API. Contains `StatusCode` and raw `Response`.
+- **NetworkError**: Network-level failures (e.g., timeout, connection refused). Contains the `URL` and underlying error.
+
+### Checking Errors
+
+Use `errors.As` or the helper function `IsRetryable` to handle specific errors:
+
+```go
+result, err := nytapi.SearchArticles(params)
+if err != nil {
+    // Check for rate limit error
+    var rateLimitErr *nytapi.RateLimitError
+    if errors.As(err, &rateLimitErr) {
+        log.Printf("Rate limit exceeded. Retry after %v", rateLimitErr.RetryAfter)
+        time.Sleep(rateLimitErr.RetryAfter)
+        // Retry logic...
+        return
+    }
+
+    // Check for validation error
+    var valErr *nytapi.ValidationError
+    if errors.As(err, &valErr) {
+        log.Printf("Invalid input: field %s - %s", valErr.Field, valErr.Message)
+        return
+    }
+
+    // Check for retryable errors (Network errors, Rate limits, 5xx server errors)
+    if nytapi.IsRetryable(err) {
+        log.Println("Temporary error, retrying...")
+        // Retry logic...
+    }
+}
+```
+
 ## API Rate Limits
 
 - **10 calls per minute**
@@ -204,7 +246,20 @@ params := nytapi.SearchParams{
 
 **The client automatically handles rate limiting** using a token bucket algorithm. You don't need to manually add delays or track request counts - just make your API calls and the rate limiter will ensure you stay within limits.
 
+If a rate limit error does occur (e.g. if you have multiple instances running), the client returns a `RateLimitError` which allows you to inspect the `RetryAfter` duration.
+
 If you need to cancel a request that's waiting for rate limit tokens, use `SearchArticlesWithContext` with a context that has a timeout or can be cancelled.
+
+## Timeout Strategy
+
+All API clients use a **30-second timeout** by default for HTTP requests. This ensures that your application doesn't hang indefinitely if the NYT API is unresponsive.
+
+To use custom timeouts, use the `WithContext` versions of the API functions:
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+defer cancel()
+nytapi.SearchArticlesWithContext(ctx, params)
+```
 
 ## Response Structure
 

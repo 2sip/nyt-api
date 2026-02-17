@@ -38,7 +38,7 @@ The MCP server allows AI assistants like Claude to search NY Times articles.
 
 1. **Build the server:**
    ```bash
-   cd /Users/tsp/go/src/nyt_api/mcp-server
+   cd mcp-server
    go build -o nyt-mcp-server
    ```
 
@@ -49,7 +49,7 @@ The MCP server allows AI assistants like Claude to search NY Times articles.
    {
      "mcpServers": {
        "nyt-search": {
-         "command": "/Users/tsp/go/src/nyt_api/mcp-server/nyt-mcp-server",
+         "command": "absolute/path/to/nyt_api/mcp-server/nyt-mcp-server",
          "env": {
            "NYT_API_KEY": "your-api-key-here",
            "CACHE_SIZE": "50",
@@ -125,7 +125,7 @@ A browser-based interface with a modern, responsive design.
 
 2. **Start the server:**
    ```bash
-   cd /Users/tsp/go/src/nyt_api
+   cd .
    go run cmd/web/server.go
    ```
 
@@ -205,7 +205,7 @@ export NYT_API_KEY="your-api-key-here"
 
 1. **Navigate to example directory:**
    ```bash
-   cd /Users/tsp/go/src/nyt_api/example
+   cd example
    ```
 
 2. **Run the program:**
@@ -365,7 +365,7 @@ All interfaces automatically handle rate limits:
 3. Verify binary path is absolute, not relative
 4. Ensure binary has execute permissions:
    ```bash
-   chmod +x /Users/tsp/go/src/nyt_api/mcp-server/nyt-mcp-server
+   chmod +x mcp-server/nyt-mcp-server
    ```
 
 ### Web Server Won't Start
@@ -406,9 +406,9 @@ kill -9 <PID>
 ## Getting Help
 
 - **API Documentation**: https://developer.nytimes.com/docs/articlesearch-product/1/overview
-- **Project Design Doc**: [DESIGN.md](file:///Users/tsp/go/src/nyt_api/DESIGN.md)
-- **MCP Server README**: [mcp-server/README.md](file:///Users/tsp/go/src/nyt_api/mcp-server/README.md)
-- **Testing Guide**: [TESTING.md](file:///Users/tsp/go/src/nyt_api/TESTING.md)
+- **Project Design Doc**: [DESIGN.md](DESIGN.md)
+- **MCP Server README**: [mcp-server/README.md](mcp-server/README.md)
+- **Testing Guide**: [TESTING.md](TESTING.md)
 
 ## Quick Reference
 
@@ -417,7 +417,7 @@ kill -9 <PID>
 **Start Web Server**:
 ```bash
 export NYT_API_KEY="your-key"
-cd /Users/tsp/go/src/nyt_api
+cd .
 go run cmd/web/server.go
 # Open http://localhost:8080
 ```
@@ -425,7 +425,7 @@ go run cmd/web/server.go
 **Start MCP Server**:
 ```bash
 # Build once
-cd /Users/tsp/go/src/nyt_api/mcp-server
+cd mcp-server
 go build -o nyt-mcp-server
 
 # Configure claude_desktop_config.json
@@ -435,6 +435,6 @@ go build -o nyt-mcp-server
 **Run CLI**:
 ```bash
 export NYT_API_KEY="your-key"
-cd /Users/tsp/go/src/nyt_api/example
+cd example
 go run main.go
 ```

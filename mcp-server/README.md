@@ -50,7 +50,7 @@ MCP Client (e.g., Claude Desktop)
 ## Installation
 
 ```bash
-cd /Users/tsp/go/src/nyt_api/mcp-server
+cd mcp-server
 go build -o nyt-mcp-server
 ```
 
@@ -81,7 +81,7 @@ export CACHE_TTL=30m
 ```bash
 # With environment variables
 export NYT_API_KEY="your-key"
-cd /Users/tsp/go/src/nyt_api/mcp-server
+cd mcp-server
 ./nyt-mcp-server
 ```
 
@@ -153,7 +153,7 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "/Users/tsp/go/src/nyt_api/mcp-server/nyt-mcp-server",
+      "command": "absolute/path/to/nyt_api/mcp-server/nyt-mcp-server",
       "env": {
         "NYT_API_KEY": "your-api-key-here",
         "CACHE_SIZE": "50",
@@ -170,7 +170,7 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 
 ```bash
 # Test LRU cache
-cd /Users/tsp/go/src/nyt_api/mcp-server
+cd mcp-server
 go test -v ./cache/
 
 # Run benchmarks

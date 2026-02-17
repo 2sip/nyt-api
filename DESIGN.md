@@ -105,20 +105,20 @@ The project is organized into **separate Go modules** for modularity and indepen
 
 ### 1. Root Module (`nyt_api`)
 - **Purpose**: Web application and example programs
-- **Location**: `/Users/tsp/go/src/nyt_api/`
+- **Location**: `./`
 - **Components**: Web server, example CLI, shared utilities
 - **Dependencies**: Uses client module via regular import
 
 ### 2. API Module (`nyt_api/api`)
 - **Purpose**: Reusable NY Times API client library
-- **Location**: `/Users/tsp/go/src/nyt_api/api/`
+- **Location**: `./api/`
 - **Components**: API clients for each service, rate limiter, data models
 - **Dependencies**: `golang.org/x/time` for rate limiting
 - **Independence**: Can be used standalone in any Go project
 
 ### 3. MCP Server Module (`nyt_api/mcp-server`)
 - **Purpose**: Model Context Protocol server for AI integration
-- **Location**: `/Users/tsp/go/src/nyt_api/mcp-server/`
+- **Location**: `./mcp-server/`
 - **Components**: MCP server, LRU cache, configuration
 - **Dependencies**: 
   - `github.com/modelcontextprotocol/go-sdk` for MCP protocol
@@ -217,6 +217,14 @@ API Function (e.g., GetTopStories)
     ├─> Parse JSON/XML response
     └─> Return typed Result
 ```
+
+### Error Handling Design
+
+The client uses a **structured error handling** strategy with specific types for different failure modes:
+
+1. **Classification**: Errors are classified into `ValidationError` (client), `RateLimitError` (throttling), `APIError` (server), and `NetworkError` (transport).
+2. **Hybrid Approach**: Errors are simple structs with public fields for easy inspection, supplemented by helper methods (`IsRetryable`, `IsClientError`) for common checks.
+3. **Retry Logic**: The `IsRetryable` helper encapsulates logic to identify transient failures (network issues, rate limits, 5xx errors) suitable for exponential backoff retries.
 
 ---
 

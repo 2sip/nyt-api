@@ -59,6 +59,18 @@ Tests for the web server endpoints:
 - **TestHandleSearchInvalidJSON** - Tests invalid JSON handling
 - **TestHandleSearchEnvNotSet** - Tests environment variable not set
 
+### 4. Error Testing
+
+The test suite now includes specific tests for the structured error types:
+
+- **TestStack** (in various files): Verifies that:
+  - `ValidationError` is returned for invalid inputs
+  - `RateLimitError` is returned when limits are exceeded
+  - `APIError` is returned for non-200 responses
+  - `NetworkError` is returned for connection failures
+
+Tests use `errors.As` to assert specific error types and check their fields (e.g., `Field` name in `ValidationError`, `RetryAfter` in `RateLimitError`).
+
 #### File Upload Tests
 - **TestHandleUploadKeyValidFile** - Tests valid file upload
 - **TestHandleUploadKeyEmptyFile** - Tests empty file handling
@@ -83,7 +95,7 @@ Tests for the web server endpoints:
 
 ```bash
 # From the project root
-cd /Users/tsp/go/src/nyt_api
+cd nyt_api
 
 # Run all tests
 go test ./...
@@ -148,9 +160,9 @@ go tool cover -html=coverage.out -o coverage.html
 The test suite covers:
 
 - ✅ **Rate Limiter**: Initialization, singleton pattern, context handling, concurrency
-- ✅ **API Client**: Parameter validation, URL building, context support, JSON parsing
+- ✅ **API Client**: Error types (`ValidationError`, `RateLimitError`, `APIError`, `NetworkError`), parameter validation, URL building, context support, JSON parsing
 - ✅ **Web Server**: All HTTP endpoints, file uploads, environment variables, CORS
-- ✅ **Error Handling**: Invalid inputs, missing parameters, timeouts
+- ✅ **Error Handling**: Validates specific error types and fields
 - ✅ **Concurrency**: Thread-safe operations
 - ✅ **Performance**: Benchmarks for critical paths
 
