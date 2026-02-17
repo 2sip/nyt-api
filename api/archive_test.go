@@ -19,6 +19,7 @@ package nytapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -80,15 +81,36 @@ func TestGetArchive_InvalidParams(t *testing.T) {
 	_, err := GetArchive(2024, 13, "test-key")
 	if err == nil {
 		t.Error("Expected error for invalid month, got nil")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "month" {
+			t.Errorf("Expected error on field 'month', got '%s'", valErr.Field)
+		}
 	}
 
 	_, err = GetArchive(1800, 1, "test-key")
 	if err == nil {
 		t.Error("Expected error for invalid year, got nil")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "year" {
+			t.Errorf("Expected error on field 'year', got '%s'", valErr.Field)
+		}
 	}
 
 	_, err = GetArchive(2024, 1, "")
 	if err == nil {
 		t.Error("Expected error for empty API key, got nil")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "apiKey" {
+			t.Errorf("Expected error on field 'apiKey', got '%s'", valErr.Field)
+		}
 	}
 }

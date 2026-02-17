@@ -50,20 +50,18 @@ func GetArchive(year, month int, apiKey string) (*ArticleSearchResult, error) {
 // GetArchiveWithContext retrieves the list of articles for a specific year and month with context support.
 func GetArchiveWithContext(ctx context.Context, year, month int, apiKey string) (*ArticleSearchResult, error) {
 	if apiKey == "" {
-		return nil, fmt.Errorf("API key is required")
+		return nil, &ValidationError{Field: "apiKey", Message: "API key is required"}
 	}
-
 	if year < 1851 || year > time.Now().Year() {
-		return nil, fmt.Errorf("invalid year: %d", year)
+		return nil, &ValidationError{Field: "year", Message: fmt.Sprintf("invalid year: %d (must be between 1851 and current year)", year)}
 	}
-
 	if month < 1 || month > 12 {
-		return nil, fmt.Errorf("invalid month: %d", month)
+		return nil, &ValidationError{Field: "month", Message: fmt.Sprintf("invalid month: %d", month)}
 	}
 
-	// Wait for rate limit tokens
-	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+	// Apply rate limiting
+	if err := waitForRateLimit(context.Background()); err != nil {
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second}
 	}
 
 	// Build the request URL

@@ -19,6 +19,7 @@ package nytapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -137,10 +138,24 @@ func TestGetMostPopular_InvalidParams(t *testing.T) {
 	_, err := GetMostEmailed(5, "test-key")
 	if err == nil {
 		t.Error("Expected error for invalid period")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "period" {
+			t.Errorf("Expected error on field 'period', got '%s'", valErr.Field)
+		}
 	}
 
 	_, err = GetMostViewed(1, "")
 	if err == nil {
 		t.Error("Expected error for empty API key")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "apiKey" {
+			t.Errorf("Expected error on field 'apiKey', got '%s'", valErr.Field)
+		}
 	}
 }

@@ -19,6 +19,7 @@ package nytapi
 
 import (
 	"encoding/xml"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -122,5 +123,19 @@ func TestRSSFeedParsing(t *testing.T) {
 
 	if feed.Channel.Items[0].Creator != "Author Name" {
 		t.Errorf("Expected creator 'Author Name', got '%s'", feed.Channel.Items[0].Creator)
+	}
+}
+
+func TestGetRSSFeed_InvalidParams(t *testing.T) {
+	_, err := GetRSSFeed("")
+	if err == nil {
+		t.Error("Expected error for empty section")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "section" {
+			t.Errorf("Expected error on field 'section', got '%s'", valErr.Field)
+		}
 	}
 }

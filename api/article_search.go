@@ -136,8 +136,9 @@ type SearchParams struct {
 
 // Validate checks if the search parameters are valid.
 func (p SearchParams) Validate() error {
+	// Validate required parameters
 	if p.APIKey == "" {
-		return errors.New("API key is required")
+		return &ValidationError{Field: "APIKey", Message: "API key is required"}
 	}
 	if p.Page < 0 || p.Page > 100 {
 		return errors.New("page must be between 0 and 100")
@@ -231,9 +232,9 @@ func SearchArticlesWithContext(ctx context.Context, params SearchParams) (*Artic
 		return nil, err
 	}
 
-	// Wait for rate limit tokens (respects both minute and day limits)
+	// Apply rate limiting
 	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second} // Default retry
 	}
 
 	// Build the request URL with query parameters

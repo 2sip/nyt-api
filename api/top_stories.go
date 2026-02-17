@@ -89,15 +89,15 @@ func GetTopStories(section string, apiKey string) (*TopStoriesResponse, error) {
 // GetTopStoriesWithContext retrieves the top stories with context support.
 func GetTopStoriesWithContext(ctx context.Context, section string, apiKey string) (*TopStoriesResponse, error) {
 	if apiKey == "" {
-		return nil, fmt.Errorf("API key is required")
+		return nil, &ValidationError{Field: "apiKey", Message: "API key is required"}
 	}
-
 	if section == "" {
-		section = "home"
+		return nil, &ValidationError{Field: "section", Message: "section is required"}
 	}
 
+	// Apply rate limiting
 	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second}
 	}
 
 	reqURL, err := buildTopStoriesURL(section, apiKey)

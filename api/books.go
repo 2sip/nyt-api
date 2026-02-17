@@ -116,7 +116,7 @@ func GetBestSellersList(date, listName, apiKey string) (*ListResponse, error) {
 // GetBestSellersListWithContext retrieves data for a given list name and date with context support.
 func GetBestSellersListWithContext(ctx context.Context, date, listName, apiKey string) (*ListResponse, error) {
 	if apiKey == "" {
-		return nil, fmt.Errorf("API key is required")
+		return nil, &ValidationError{Field: "apiKey", Message: "API key is required"}
 	}
 
 	if date == "" {
@@ -124,11 +124,12 @@ func GetBestSellersListWithContext(ctx context.Context, date, listName, apiKey s
 	}
 
 	if listName == "" {
-		return nil, fmt.Errorf("list name is required")
+		return nil, &ValidationError{Field: "listName", Message: "list name is required"}
 	}
 
+	// Apply rate limiting
 	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second}
 	}
 
 	reqURL, err := buildBestSellersListURL(date, listName, apiKey)
@@ -179,11 +180,12 @@ func GetBestSellersOverview(publishedDate, apiKey string) (*OverviewResponse, er
 // GetBestSellersOverviewWithContext retrieves all books for all the Best Sellers lists with context support.
 func GetBestSellersOverviewWithContext(ctx context.Context, publishedDate, apiKey string) (*OverviewResponse, error) {
 	if apiKey == "" {
-		return nil, fmt.Errorf("API key is required")
+		return nil, &ValidationError{Field: "apiKey", Message: "API key is required"}
 	}
 
+	// Apply rate limiting
 	if err := waitForRateLimit(ctx); err != nil {
-		return nil, fmt.Errorf("rate limiter error: %w", err)
+		return nil, &RateLimitError{RetryAfter: 5 * time.Second}
 	}
 
 	reqURL, err := buildBestSellersOverviewURL(publishedDate, apiKey)

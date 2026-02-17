@@ -19,6 +19,7 @@ package nytapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -126,23 +127,33 @@ func TestGetBestSellersOverview(t *testing.T) {
 
 func TestGetBestSellersList_InvalidParams(t *testing.T) {
 	_, err := GetBestSellersList("", "hardcover-fiction", "test-key")
-	// Date defaults to "current" so this should NOT fail with "invalid date" but proceed to build URL.
-	// But in this test, we are not mocking the server, so it will fail connection refused or something if it tries to hit real URL.
-	// However, buildBestSellersListURL will succeed.
-	// The function checks api key and list name.
-
-	if err != nil {
-		// It might fail if no mock server and it tries to connect.
-		// But let's check validation errors first.
+	if err == nil {
+		t.Error("Expected error for empty date (should default to current but maybe fail on other validation?)")
 	}
+	// Note: Empty date is valid (defaults to "current"), so we don't expect validation error there unless other things are wrong.
+	// But let's check the other params.
 
 	_, err = GetBestSellersList("current", "", "test-key")
 	if err == nil {
 		t.Error("Expected error for empty list name")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "listName" {
+			t.Errorf("Expected error on field 'listName', got '%s'", valErr.Field)
+		}
 	}
 
 	_, err = GetBestSellersList("current", "hardcover-fiction", "")
 	if err == nil {
 		t.Error("Expected error for empty API key")
+	} else {
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) {
+			t.Errorf("Expected ValidationError, got %T: %v", err, err)
+		} else if valErr.Field != "apiKey" {
+			t.Errorf("Expected error on field 'apiKey', got '%s'", valErr.Field)
+		}
 	}
 }
