@@ -117,22 +117,31 @@ func GetRSSFeedWithContext(ctx context.Context, section string) (*RSSFeed, error
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to make request: %w", err)
+		return nil, &NetworkError{Err: err, URL: reqURL}
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("request failed with status %d", resp.StatusCode)
+		body, _ := io.ReadAll(resp.Body)
+		return nil, &APIError{
+			StatusCode: resp.StatusCode,
+			Message:    "API request failed",
+			Response:   string(body),
+		}
 	}
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
+		return nil, &NetworkError{Err: err, URL: reqURL}
 	}
 
 	var feed RSSFeed
 	if err := xml.Unmarshal(body, &feed); err != nil {
-		return nil, fmt.Errorf("failed to parse XML response: %w", err)
+		return nil, &APIError{
+			StatusCode: http.StatusOK,
+			Message:    fmt.Sprintf("failed to parse XML response: %v", err),
+			Response:   string(body),
+		}
 	}
 
 	return &feed, nil

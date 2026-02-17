@@ -84,20 +84,24 @@ func GetArchiveWithContext(ctx context.Context, year, month int, apiKey string) 
 	// Make the GET request
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to make API request: %w", err)
+		return nil, &NetworkError{Err: err, URL: reqURL}
 	}
 	defer resp.Body.Close()
 
 	// Check for HTTP errors
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("API request failed with status %d: %s", resp.StatusCode, string(body))
+		return nil, &APIError{
+			StatusCode: resp.StatusCode,
+			Message:    "API request failed",
+			Response:   string(body),
+		}
 	}
 
 	// Read and parse the response
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
+		return nil, &NetworkError{Err: err, URL: reqURL}
 	}
 
 	var result ArticleSearchResult

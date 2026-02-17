@@ -18,7 +18,9 @@
 package nytapi
 
 import (
+	"errors"
 	"fmt"
+	"net/http"
 	"time"
 )
 
@@ -240,4 +242,25 @@ func (e *NetworkError) Error() string {
 
 func (e *NetworkError) Unwrap() error {
 	return e.Err
+}
+
+// IsRetryable returns true if the error is likely temporary and should be retried.
+// This includes network errors, rate limit errors, and 5xx server errors.
+func IsRetryable(err error) bool {
+	var netErr *NetworkError
+	if errors.As(err, &netErr) {
+		return true
+	}
+
+	var rateLimitErr *RateLimitError
+	if errors.As(err, &rateLimitErr) {
+		return true
+	}
+
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.IsServerError() || apiErr.StatusCode == http.StatusTooManyRequests
+	}
+
+	return false
 }

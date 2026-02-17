@@ -71,6 +71,51 @@ func TestGetContent(t *testing.T) {
 	if result.Results[0].Title != "Test Wire Article" {
 		t.Errorf("Expected title 'Test Wire Article', got %s", result.Results[0].Title)
 	}
+	// Test API Error
+	t.Run("API Error", func(t *testing.T) {
+		server500 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Write([]byte("Internal Server Error"))
+		}))
+		defer server500.Close()
+
+		originalURL := TimesWireBaseURL
+		TimesWireBaseURL = server500.URL
+		defer func() {
+			TimesWireBaseURL = originalURL
+		}()
+
+		_, err := GetContent("all", "all", 20, 0, "test-key")
+		if err == nil {
+			t.Error("Expected API error")
+		} else {
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) {
+				t.Errorf("Expected APIError, got %T: %v", err, err)
+			} else if apiErr.StatusCode != 500 {
+				t.Errorf("Expected status 500, got %d", apiErr.StatusCode)
+			}
+		}
+	})
+
+	// Test Network Error
+	t.Run("Network Error", func(t *testing.T) {
+		originalURL := TimesWireBaseURL
+		TimesWireBaseURL = "http://invalid-url-that-does-not-exist"
+		defer func() {
+			TimesWireBaseURL = originalURL
+		}()
+
+		_, err := GetContent("all", "all", 20, 0, "test-key")
+		if err == nil {
+			t.Error("Expected network error")
+		} else {
+			var netErr *NetworkError
+			if !errors.As(err, &netErr) {
+				t.Errorf("Expected NetworkError, got %T: %v", err, err)
+			}
+		}
+	})
 }
 
 func TestGetContentByURL(t *testing.T) {

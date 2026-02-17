@@ -114,23 +114,31 @@ func GetTopStoriesWithContext(ctx context.Context, section string, apiKey string
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to make API request: %w", err)
+		return nil, &NetworkError{Err: err, URL: reqURL}
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("API request failed with status %d: %s", resp.StatusCode, string(body))
+		return nil, &APIError{
+			StatusCode: resp.StatusCode,
+			Message:    "API request failed",
+			Response:   string(body),
+		}
 	}
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
+		return nil, &NetworkError{Err: err, URL: reqURL}
 	}
 
 	var result TopStoriesResponse
 	if err := json.Unmarshal(body, &result); err != nil {
-		return nil, fmt.Errorf("failed to parse JSON response: %w", err)
+		return nil, &APIError{
+			StatusCode: http.StatusOK,
+			Message:    fmt.Sprintf("failed to parse JSON response: %v", err),
+			Response:   string(body),
+		}
 	}
 
 	return &result, nil
