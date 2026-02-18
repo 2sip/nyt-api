@@ -42,12 +42,12 @@ func NewNYTClient(apiKey string, cacheInst *cache.LRUCache) *NYTClient {
 
 // SearchArticlesInput represents the input parameters for article search
 type SearchArticlesInput struct {
-	Query       string `json:"query" jsonschema:"description=Search query"`
-	FilterQuery string `json:"filter_query,omitempty" jsonschema:"description=Filters for narrowing results (Lucene syntax)"`
-	BeginDate   string `json:"begin_date,omitempty" jsonschema:"description=Begin date in YYYYMMDD format"`
-	EndDate     string `json:"end_date,omitempty" jsonschema:"description=End date in YYYYMMDD format"`
-	Sort        string `json:"sort,omitempty" jsonschema:"description=Sort order (newest, oldest, or relevance),enum=newest,enum=oldest,enum=relevance"`
-	Page        int    `json:"page,omitempty" jsonschema:"description=Page number for pagination (0-based)"`
+	Query       string `json:"query" description:"Search query"`
+	FilterQuery string `json:"filter_query,omitempty" description:"Filters for narrowing results (Lucene syntax)"`
+	BeginDate   string `json:"begin_date,omitempty" description:"Begin date in YYYYMMDD format"`
+	EndDate     string `json:"end_date,omitempty" description:"End date in YYYYMMDD format"`
+	Sort        string `json:"sort,omitempty" description:"Sort order (newest, oldest, or relevance)" jsonschema:"enum:\"newest,oldest,relevance\""`
+	Page        int    `json:"page,omitempty" description:"Page number for pagination (0-based)"`
 }
 
 // SearchArticlesOutput represents the output from article search
@@ -101,8 +101,8 @@ func (c *NYTClient) SearchArticles(ctx context.Context, input SearchArticlesInpu
 
 // ArchiveInput represents input for archive API
 type ArchiveInput struct {
-	Year  int `json:"year" jsonschema:"description=Year (e.g. 2024)"`
-	Month int `json:"month" jsonschema:"description=Month (1-12)"`
+	Year  int `json:"year" description:"Year (e.g. 2024)"`
+	Month int `json:"month" description:"Month (1-12)"`
 }
 
 // ArchiveOutput represents output for archive API
@@ -131,8 +131,8 @@ func (c *NYTClient) GetArchive(ctx context.Context, input ArchiveInput) (*Archiv
 
 // BooksListInput represents input for books list API
 type BooksListInput struct {
-	Date     string `json:"date" jsonschema:"description=Date (YYYY-MM-DD or current)"`
-	ListName string `json:"list_name" jsonschema:"description=List name (e.g. hardcover-fiction)"`
+	Date     string `json:"date" description:"Date (YYYY-MM-DD or current)"`
+	ListName string `json:"list_name" description:"List name (e.g. hardcover-fiction)"`
 }
 
 // BooksListOutput represents output for books list API
@@ -161,7 +161,7 @@ func (c *NYTClient) GetBooksList(ctx context.Context, input BooksListInput) (*Bo
 
 // BooksOverviewInput represents input for books overview API
 type BooksOverviewInput struct {
-	Date string `json:"date" jsonschema:"description=Date (YYYY-MM-DD),omitempty"`
+	Date string `json:"date" description:"Date (YYYY-MM-DD)" jsonschema:"omitempty"`
 }
 
 // BooksOverviewOutput represents output for books overview API
@@ -190,9 +190,9 @@ func (c *NYTClient) GetBooksOverview(ctx context.Context, input BooksOverviewInp
 
 // MostPopularInput represents input for most popular API
 type MostPopularInput struct {
-	Type      string `json:"type" jsonschema:"description=Type (emailed, shared, viewed),enum=emailed,enum=shared,enum=viewed"`
-	Period    int    `json:"period" jsonschema:"description=Period (1, 7, 30),enum=1,enum=7,enum=30"`
-	ShareType string `json:"share_type,omitempty" jsonschema:"description=Share type (e.g. facebook), only for shared type"`
+	Type      string `json:"type" description:"Type (emailed, shared, viewed)" jsonschema:"enum:\"emailed,shared,viewed\""`
+	Period    int    `json:"period" description:"Period (1, 7, 30)" jsonschema:"enum:\"1,7,30\""`
+	ShareType string `json:"share_type,omitempty" description:"Share type (e.g. facebook), only for shared type"`
 }
 
 // MostPopularOutput represents output for most popular API
@@ -234,7 +234,7 @@ func (c *NYTClient) GetMostPopular(ctx context.Context, input MostPopularInput) 
 
 // RSSInput represents input for RSS API
 type RSSInput struct {
-	Section string `json:"section" jsonschema:"description=Section name (e.g. Technology)"`
+	Section string `json:"section" description:"Section name (e.g. Technology)"`
 }
 
 // RSSOutput represents output for RSS API
@@ -265,10 +265,10 @@ func (c *NYTClient) GetRSS(ctx context.Context, input RSSInput) (*RSSOutput, err
 
 // TimesWireInput represents input for Times Wire API
 type TimesWireInput struct {
-	Source  string `json:"source,omitempty" jsonschema:"description=Source (all, nyt, inyt), default=all"`
-	Section string `json:"section,omitempty" jsonschema:"description=Section (all or name), default=all"`
-	Limit   int    `json:"limit,omitempty" jsonschema:"description=Limit (default 20)"`
-	URL     string `json:"url,omitempty" jsonschema:"description=Article URL (if set, other params ignored)"`
+	Source  string `json:"source,omitempty" description:"Source (all, nyt, inyt)" jsonschema:"default:\"all\""`
+	Section string `json:"section,omitempty" description:"Section (all or name)" jsonschema:"default:\"all\""`
+	Limit   int    `json:"limit,omitempty" description:"Limit (default 20)"`
+	URL     string `json:"url,omitempty" description:"Article URL (if set, other params ignored)"`
 }
 
 // TimesWireOutput represents output for Times Wire API
@@ -305,7 +305,7 @@ func (c *NYTClient) GetTimesWire(ctx context.Context, input TimesWireInput) (*Ti
 
 // TopStoriesInput represents input for Top Stories API
 type TopStoriesInput struct {
-	Section string `json:"section" jsonschema:"description=Section (e.g. home, arts)"`
+	Section string `json:"section" description:"Section (e.g. home, arts)"`
 }
 
 // TopStoriesOutput represents output for Top Stories API
