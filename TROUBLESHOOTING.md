@@ -118,7 +118,8 @@ package main
 
 import (
     "fmt"
-    "nyt_api"
+
+    nytapi "github.com/2sip/nyt-api/api"
 )
 
 func main() {
