@@ -18,9 +18,11 @@
 package nytapi
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -136,22 +138,82 @@ type BylineT struct {
 // ArticleT represents a single New York Times article with all its metadata.
 // This is the main data structure returned by the Article Search API.
 type ArticleT struct {
-	WebUrl         string       `json:"web_url,omitempty"`
-	Snippet        string       `json:"snippet,omitempty"`
-	PrintPage      string       `json:"print_page,omitempty"`
-	PrintSection   string       `json:"print_section,omitempty"`
-	Source         string       `json:"source,omitempty"`
-	Media          *MultiMediaT `json:"multimedia,omitempty"`
-	Headline       *HeadlineT   `json:"headline,omitempty"`
-	Keywords       []*KeywordT  `json:"keywords,omitempty"`
-	PubDate        string       `json:"pub_date,omitempty"`
-	DocumentType   string       `json:"document_type,omitempty"`
-	NewsDesk       string       `json:"news_desk,omitempty"`
-	SectionName    string       `json:"section_name,omitempty"`
-	Byline         *BylineT     `json:"byline,omitempty"`
-	TypeOfMaterial string       `json:"type_of_material,omitempty"`
-	Id             string       `json:"_id,omitempty"`
-	URI            string       `json:"uri,omitempty"`
+	WebUrl         string         `json:"web_url,omitempty"`
+	Snippet        string         `json:"snippet,omitempty"`
+	PrintPage      string         `json:"print_page,omitempty"`
+	PrintSection   string         `json:"print_section,omitempty"`
+	Source         string         `json:"source,omitempty"`
+	Media          []*MultiMediaT `json:"multimedia,omitempty"`
+	Headline       *HeadlineT     `json:"headline,omitempty"`
+	Keywords       []*KeywordT    `json:"keywords,omitempty"`
+	PubDate        string         `json:"pub_date,omitempty"`
+	DocumentType   string         `json:"document_type,omitempty"`
+	NewsDesk       string         `json:"news_desk,omitempty"`
+	SectionName    string         `json:"section_name,omitempty"`
+	Byline         *BylineT       `json:"byline,omitempty"`
+	TypeOfMaterial string         `json:"type_of_material,omitempty"`
+	Id             string         `json:"_id,omitempty"`
+	URI            string         `json:"uri,omitempty"`
+}
+
+// UnmarshalJSON gracefully unmarshals an ArticleT from JSON.
+//
+// The NYT API represents the `multimedia` field inconsistently across its various endpoints:
+//  1. In the Archive API and older Article Search endpoints, `multimedia` is returned as a JSON array (`[]`) containing multiple media objects.
+//  2. In the newer Article Search API spec, `multimedia` is returned as a single JSON object (`{}`) containing "default" and "thumbnail" image references.
+//  3. Occasionally, endpoints might return an empty string (`""`) when there is no media.
+//
+// Because the Go struct strictly types `ArticleT.Media` as a slice (`[]*MultiMediaT`), the standard library's `json.Unmarshal`
+// will fail with a type mismatch error when it encounters the single object format (`{}`).
+//
+// This method resolves the inconsistency by intercepting the unmarshaling process for the `multimedia` field:
+//   - It uses an aliased struct to unmarshal all standard fields normally while capturing `multimedia` as `json.RawMessage` (raw bytes).
+//   - It inspects the first non-whitespace character of the raw bytes to determine the underlying JSON type:
+//   - If it's `[` (an array), it unmarshals directly into a slice.
+//   - If it's `{` (an object), it unmarshals into a single `MultiMediaT` struct and wraps it in a slice (`[]*MultiMediaT{...}`).
+//   - If it's `"` (a string) and equals `""`, it treats the media field as nil.
+func (a *ArticleT) UnmarshalJSON(data []byte) error {
+	type Alias ArticleT
+	aux := &struct {
+		Media json.RawMessage `json:"multimedia,omitempty"`
+		*Alias
+	}{
+		Alias: (*Alias)(a),
+	}
+
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	if len(aux.Media) == 0 {
+		return nil
+	}
+
+	mediaData := []byte(strings.TrimSpace(string(aux.Media)))
+	if len(mediaData) == 0 || string(mediaData) == "null" {
+		return nil
+	}
+
+	if mediaData[0] == '[' {
+		if err := json.Unmarshal(mediaData, &a.Media); err != nil {
+			return err
+		}
+	} else if mediaData[0] == '{' {
+		var singleMedia MultiMediaT
+		if err := json.Unmarshal(mediaData, &singleMedia); err != nil {
+			return err
+		}
+		a.Media = []*MultiMediaT{&singleMedia}
+	} else if mediaData[0] == '"' {
+		if string(mediaData) != `""` {
+			return fmt.Errorf("unexpected string in multimedia field: %s", string(mediaData))
+		}
+		a.Media = nil
+	} else {
+		return fmt.Errorf("unexpected format for multimedia field: %s", string(mediaData))
+	}
+
+	return nil
 }
 
 // Response contains the main response data from the Article Search API.
