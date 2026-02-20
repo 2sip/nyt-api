@@ -225,6 +225,29 @@ type Response struct {
 	MetaData *MetaT `json:"meta,omitempty"`
 }
 
+// UnmarshalJSON gracefully unmarshals a Response handling both "meta" and "metadata" keys.
+// The NYT Article Search API historically returned "meta", but newer responses use "metadata".
+func (r *Response) UnmarshalJSON(data []byte) error {
+	type Alias Response
+	aux := &struct {
+		MetaDataAlt *MetaT `json:"metadata,omitempty"`
+		*Alias
+	}{
+		Alias: (*Alias)(r),
+	}
+
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	// If the "metadata" key was present rather than "meta", map it back into the main struct field.
+	if aux.MetaDataAlt != nil && r.MetaData == nil {
+		r.MetaData = aux.MetaDataAlt
+	}
+
+	return nil
+}
+
 // MetaT contains metadata about the search results.
 type MetaT struct {
 	// Hits is the total number of articles matching the search query.
