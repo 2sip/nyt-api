@@ -40,7 +40,7 @@ A comprehensive Go client library for the New York Times API, supporting Article
 ## Installation
 
 ```bash
-go get nyt_api
+go get github.com/2sip/nyt-api/api
 ```
 
 ## Getting an API Key
@@ -84,7 +84,15 @@ go build -o nyt-mcp-server
 ```
 
 **Features:**
-- **Tools**: `search_articles` to query the API.
+- **Tools**: 
+  - `search_articles`: Search for articles (with LRU caching)
+  - `get_archive`: Browse metadata for a specific month and year
+  - `get_books_list`: Retrieve structured Best Sellers lists
+  - `get_books_overview`: Retrieve Best Sellers overviews
+  - `get_most_popular`: See most viewed, shared, and emailed articles
+  - `get_rss`: Retrieve recent RSS feeds
+  - `get_times_wire`: Stream the latest published news
+  - `get_top_stories`: Fetch top stories from particular sections
 - **Caching**: Intelligent LRU caching to reduce API calls and improve speed.
 - **Rate Limiting**: Built-in protection against API quota exhaustion.
 - **Statistics**: Monitor cache hits/misses and server performance.
@@ -101,7 +109,8 @@ package main
 import (
     "fmt"
     "log"
-    "nyt_api"
+
+    nytapi "github.com/2sip/nyt-api/api"
 )
 
 func main() {

@@ -49,7 +49,7 @@ The MCP server allows AI assistants like Claude to search NY Times articles.
    {
      "mcpServers": {
        "nyt-search": {
-         "command": "absolute/path/to/nyt_api/mcp-server/nyt-mcp-server",
+         "command": "/absolute/path/to/nyt-api/mcp-server/nyt-mcp-server",
          "env": {
            "NYT_API_KEY": "your-api-key-here",
            "CACHE_SIZE": "50",
@@ -250,7 +250,7 @@ import (
     "log"
     "os"
     
-    nytapi "nyt_api/api"
+    nytapi "github.com/2sip/nyt-api/api"
 )
 
 func main() {

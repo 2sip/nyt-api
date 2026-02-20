@@ -24,6 +24,7 @@ A Model Context Protocol (MCP) server that provides access to the NY Times Artic
 ## Features
 
 - **🔍 Article Search**: Search NY Times articles using the MCP `search_articles` tool
+- **🗄️ Full API Access**: Tools available for `get_archive`, `get_books_list`, `get_books_overview`, `get_most_popular`, `get_rss`, `get_times_wire`, and `get_top_stories`
 - **⚡ LRU Cache**: Configurable cache with TTL to reduce API calls and improve performance
 - **🚦 Rate Limiting**: Built-in rate limiting (10 req/min, 4000 req/day) to respect API quotas
 - **🎯 Multi-threaded**: Worker pool with 10 concurrent workers for efficient request processing
@@ -108,6 +109,16 @@ Search for NY Times articles with optional filters.
 - Cache hit/miss indicator
 - Total number of results
 
+#### Additional Tools
+The server exposes corresponding endpoints for all major NYT APIs:
+- `get_archive` (Requires `year` and `month`)
+- `get_books_list` (Requires `date` and `list_name`)
+- `get_books_overview` (Requires `date`)
+- `get_most_popular` (Requires `period`, `type`, and optionally `share_type`)
+- `get_rss` (Requires `section`)
+- `get_times_wire` (Requires `source`, `section`, `limit`, and `offset`)
+- `get_top_stories` (Requires `section`)
+
 ### MCP Resources
 
 #### `nytimes://cache/stats`
@@ -153,7 +164,7 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "absolute/path/to/nyt_api/mcp-server/nyt-mcp-server",
+      "command": "/absolute/path/to/nyt-api/mcp-server/nyt-mcp-server",
       "env": {
         "NYT_API_KEY": "your-api-key-here",
         "CACHE_SIZE": "50",

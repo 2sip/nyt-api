@@ -263,7 +263,7 @@ Each API file defines its specific request/response structures (e.g., `Book`, `L
   - Uses `httptest` to mock NY Times servers
   - Overrides base URLs via variables for testing
   - Disables rate limiting during tests for speed
-  - Coverage: ~76%
+  - Coverage: ~79%
 
 ### Integration Tests
 
