@@ -79,15 +79,15 @@ func main() {
 			// Wait, WordCount is in ArticleT. Let's see if we can print it.
 			// fmt.Printf("  WordCount: %d\n", doc.WordCount) // assuming it's int in struct
 
-			if doc.Media != nil {
-				fmt.Printf("  Multimedia Caption: %s\n", doc.Media.Caption)
-				if doc.Media.Thumbnail != nil {
-					fmt.Printf("  Thumbnail URL: %s\n", doc.Media.Thumbnail.URL)
+			if len(doc.Media) > 0 && doc.Media[0] != nil {
+				fmt.Printf("  Multimedia Caption: %s\n", doc.Media[0].Caption)
+				if doc.Media[0].Thumbnail != nil {
+					fmt.Printf("  Thumbnail URL: %s\n", doc.Media[0].Thumbnail.URL)
 				} else {
 					fmt.Println("  Thumbnail is nil")
 				}
 			} else {
-				fmt.Println("  Multimedia is nil")
+				fmt.Println("  Multimedia is empty/nil")
 			}
 		}
 	} else {
