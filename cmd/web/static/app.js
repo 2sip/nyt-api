@@ -503,8 +503,16 @@ function displayTopStories(data) {
     const container = document.getElementById('ts-results');
     container.innerHTML = '';
     
+    if (data.num_results !== undefined) {
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'results-meta';
+        metaDiv.style.marginBottom = '15px';
+        metaDiv.innerHTML = `<strong>${data.num_results.toLocaleString()}</strong> stories found`;
+        container.appendChild(metaDiv);
+    }
+
     if (!data.results || data.results.length === 0) {
-        container.innerHTML = '<p>No stories found.</p>';
+        container.innerHTML += '<p>No stories found.</p>';
         return;
     }
     
@@ -583,9 +591,17 @@ function toggleShareType() {
 function displayMostPopular(data) {
     const container = document.getElementById('mp-results');
     container.innerHTML = '';
+
+    if (data.num_results !== undefined) {
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'results-meta';
+        metaDiv.style.marginBottom = '15px';
+        metaDiv.innerHTML = `<strong>${data.num_results.toLocaleString()}</strong> articles found`;
+        container.appendChild(metaDiv);
+    }
     
     if (!data.results || data.results.length === 0) {
-        container.innerHTML = '<p>No articles found.</p>';
+        container.innerHTML += '<p>No articles found.</p>';
         return;
     }
     
@@ -652,9 +668,17 @@ async function handleTimesWire(e) {
 function displayTimesWire(data) {
     const container = document.getElementById('tw-results');
     container.innerHTML = '';
+
+    if (data.num_results !== undefined) {
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'results-meta';
+        metaDiv.style.marginBottom = '15px';
+        metaDiv.innerHTML = `<strong>${data.num_results.toLocaleString()}</strong> articles found`;
+        container.appendChild(metaDiv);
+    }
     
     if (!data.results || data.results.length === 0) {
-        container.innerHTML = '<p>No articles found.</p>';
+        container.innerHTML += '<p>No articles found.</p>';
         return;
     }
     
