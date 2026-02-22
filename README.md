@@ -37,22 +37,27 @@ A comprehensive Go client library for the New York Times API, supporting Article
 - **MCP Server** - Model Context Protocol server for AI assistants with caching and tools.
 - **Comprehensive error handling** with type-safe response structures.
 
-## Installation
-
-```bash
-go get github.com/2sip/nyt-api/api
-```
-
-## Getting an API Key
-
-1. Visit the [NY Times Developer Portal](https://developer.nytimes.com/)
-2. Create an account or sign in
-3. Register your application
-4. Copy your API key
-
-## Web Interface
+## Running the Web Interface
 
 The project includes a modern web interface to interact with the API without writing code.
+
+### Option 1: Docker (Recommended)
+
+You can pull and run the pre-built Docker image from the GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/2sip/nyt-api-web:latest
+docker run -d --rm \
+  -p 8080:8080 \
+  -e NYT_API_KEY="your-api-key" \
+  ghcr.io/2sip/nyt-api-web:latest
+```
+
+Then open `http://localhost:8080` in your browser.
+
+### Option 2: Build Locally
+
+Alternatively, you can build and run the server locally:
 
 ```bash
 cd cmd/web
@@ -73,6 +78,19 @@ Then open `http://localhost:8080` in your browser.
 - **RSS**: View RSS feeds by section.
 
 See [cmd/web/README.md](cmd/web/README.md) for detailed instructions.
+
+## Installation
+
+```bash
+go get github.com/2sip/nyt-api/api
+```
+
+## Getting an API Key
+
+1. Visit the [NY Times Developer Portal](https://developer.nytimes.com/)
+2. Create an account or sign in
+3. Register your application
+4. Copy your API key
 
 ## MCP Server
 
