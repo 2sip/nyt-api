@@ -149,6 +149,92 @@ func TestHandleGetTopStories(t *testing.T) {
 	}
 }
 
+// TestHandleGetTopStoriesCacheHit tests that subsequent requests are served from the cache
+func TestHandleGetTopStoriesCacheHit(t *testing.T) {
+	// Request counter to track how many times the API is called
+	requestCount := 0
+
+	// Mock API server
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestCount++
+		if r.URL.Path != "/home.json" {
+			t.Errorf("Expected path /home.json, got %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{
+            "status": "OK",
+            "num_results": 1,
+            "results": [
+                {
+                    "title": "Test Story"
+                }
+            ]
+        }`))
+	}))
+	defer ts.Close()
+
+	// Override Base URLs
+	originalURL := nytapi.TopStoriesBaseURL
+	nytapi.TopStoriesBaseURL = ts.URL
+	defer func() { nytapi.TopStoriesBaseURL = originalURL }()
+
+	// Create server
+	config := &Config{
+		APIKey:        "test-key",
+		CacheSize:     100,
+		CacheTTL:      1 * time.Minute,
+		ServerName:    "test-server",
+		ServerVersion: "1.0.0",
+	}
+	server, err := NewServer(config)
+	if err != nil {
+		t.Fatalf("Failed to create server: %v", err)
+	}
+
+	ctx := context.Background()
+	req := &mcp.CallToolRequest{}
+	input := TopStoriesInput{Section: "home"}
+
+	// First Request - API should be called
+	result1, _, err := server.handleGetTopStories(ctx, req, input)
+	if err != nil {
+		t.Fatalf("First handler call returned error: %v", err)
+	}
+
+	if requestCount != 1 {
+		t.Errorf("Expected 1 API call for the first request, got %d", requestCount)
+	}
+
+	// Verify content of first request
+	if len(result1.Content) == 0 {
+		t.Fatal("No content returned in first request")
+	}
+
+	// Second Request - Should hit cache, API should NOT be called again
+	result2, _, err := server.handleGetTopStories(ctx, req, input)
+	if err != nil {
+		t.Fatalf("Second handler call returned error: %v", err)
+	}
+
+	if requestCount != 1 {
+		t.Errorf("Expected still 1 API call after second request (served from cache), got %d", requestCount)
+	}
+
+	// Verify content of second request matches first
+	if result1.Content[0].(*mcp.TextContent).Text != result2.Content[0].(*mcp.TextContent).Text {
+		t.Errorf("Second request content does not match first request content")
+	}
+
+	// Verify stats show 1 hit and 1 miss
+	_, _, _, hits, misses := server.statsTracker.GetStats()
+	if hits != 1 {
+		t.Errorf("Expected 1 cache hit, got %d", hits)
+	}
+	if misses != 1 {
+		t.Errorf("Expected 1 cache miss, got %d", misses)
+	}
+}
+
 // TestWorkerPoolConcurrency tests that the worker pool handles concurrent operations
 func TestWorkerPoolConcurrency(t *testing.T) {
 	pool := NewWorkerPool(5)
