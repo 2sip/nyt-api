@@ -47,8 +47,8 @@ func LoadConfig() *Config {
 		CacheTTL:      getEnvAsDuration("CACHE_TTL", 1*time.Hour),
 		ServerName:    getEnv("SERVER_NAME", "nyt-mcp-server"),
 		ServerVersion: getEnv("SERVER_VERSION", "1.0.0"),
-		Port:          getEnv("PORT", "8080"),
-		Transport:     getEnv("TRANSPORT", "stdio"),
+		Port:          getEnv("MCP_PORT", "8080"),
+		Transport:     getEnv("TRANSPORT", "http"),
 	}
 }
 

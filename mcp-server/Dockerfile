@@ -56,7 +56,7 @@ EXPOSE 8080
 ENV TRANSPORT=http
 
 # Set default port
-ENV PORT=8080
+ENV MCP_PORT=8080
 
 # Run the binary
 ENTRYPOINT ["/nyt-mcp-server"]
