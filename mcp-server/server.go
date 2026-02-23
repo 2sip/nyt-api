@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"sync"
 
 	nytapi "nyt_api/api"
@@ -32,7 +33,6 @@ import (
 
 // Server holds the MCP server and its dependencies
 type Server struct {
-	mcpServer    *mcp.Server
 	client       *NYTClient
 	config       *Config
 	cache        *cache.LRUCache
@@ -142,17 +142,7 @@ func NewServer(config *Config) (*Server, error) {
 	// Create stats tracker
 	statsTracker := &StatsTracker{}
 
-	// Create MCP server
-	mcpServer := mcp.NewServer(
-		&mcp.Implementation{
-			Name:    config.ServerName,
-			Version: config.ServerVersion,
-		},
-		nil,
-	)
-
 	server := &Server{
-		mcpServer:    mcpServer,
 		client:       client,
 		config:       config,
 		cache:        cacheInst,
@@ -160,11 +150,25 @@ func NewServer(config *Config) (*Server, error) {
 		statsTracker: statsTracker,
 	}
 
-	// Register tools and resources
-	server.registerTools()
-	server.registerResources()
-
 	return server, nil
+}
+
+// createMCPServer creates a new MCP server instance and registers tools/resources
+func (s *Server) createMCPServer() *mcp.Server {
+	// Create MCP server
+	mcpServer := mcp.NewServer(
+		&mcp.Implementation{
+			Name:    s.config.ServerName,
+			Version: s.config.ServerVersion,
+		},
+		nil,
+	)
+
+	// Register tools and resources
+	s.registerTools(mcpServer)
+	s.registerResources(mcpServer)
+
+	return mcpServer
 }
 
 // formatError formats an error into a user-friendly string
@@ -193,10 +197,10 @@ func formatError(err error) string {
 }
 
 // registerTools registers MCP tools
-func (s *Server) registerTools() {
+func (s *Server) registerTools(mcpServer *mcp.Server) {
 	// Register search_articles tool
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "search_articles",
 			Description: "Search NY Times articles with caching. Results are cached to reduce API calls and improve performance. Supports concurrent requests.",
@@ -205,7 +209,7 @@ func (s *Server) registerTools() {
 	)
 
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "get_archive",
 			Description: "Get NY Times archive for a specific month.",
@@ -214,7 +218,7 @@ func (s *Server) registerTools() {
 	)
 
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "get_books_list",
 			Description: "Get Best Sellers list.",
@@ -223,7 +227,7 @@ func (s *Server) registerTools() {
 	)
 
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "get_books_overview",
 			Description: "Get Best Sellers overview.",
@@ -232,7 +236,7 @@ func (s *Server) registerTools() {
 	)
 
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "get_most_popular",
 			Description: "Get most popular articles (emailed, shared, viewed).",
@@ -241,7 +245,7 @@ func (s *Server) registerTools() {
 	)
 
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "get_rss",
 			Description: "Get RSS feed for a section.",
@@ -250,7 +254,7 @@ func (s *Server) registerTools() {
 	)
 
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "get_times_wire",
 			Description: "Get Times Wire content.",
@@ -259,7 +263,7 @@ func (s *Server) registerTools() {
 	)
 
 	mcp.AddTool(
-		s.mcpServer,
+		mcpServer,
 		&mcp.Tool{
 			Name:        "get_top_stories",
 			Description: "Get Top Stories for a section.",
@@ -269,9 +273,9 @@ func (s *Server) registerTools() {
 }
 
 // registerResources registers MCP resources
-func (s *Server) registerResources() {
+func (s *Server) registerResources(mcpServer *mcp.Server) {
 	// Register cache statistics resource
-	s.mcpServer.AddResource(
+	mcpServer.AddResource(
 		&mcp.Resource{
 			URI:         "nytimes://cache/stats",
 			Name:        "Cache Statistics",
@@ -282,7 +286,7 @@ func (s *Server) registerResources() {
 	)
 
 	// Register server statistics resource
-	s.mcpServer.AddResource(
+	mcpServer.AddResource(
 		&mcp.Resource{
 			URI:         "nytimes://server/stats",
 			Name:        "Server Statistics",
@@ -415,12 +419,24 @@ func (s *Server) Run(ctx context.Context) error {
 	log.Printf("Starting %s v%s", s.config.ServerName, s.config.ServerVersion)
 	log.Printf("Cache: size=%d, TTL=%s", s.config.CacheSize, s.config.CacheTTL)
 	log.Printf("Worker Pool: %d concurrent workers", s.workerPool.workers)
-	log.Println("Server ready. Listening on stdio...")
 	log.Println("Thread-safe components: Cache (RWMutex), Rate Limiter, Worker Pool, Stats Tracker")
 
+	if s.config.Transport == "http" {
+		log.Printf("Starting HTTP server on port %s", s.config.Port)
+		handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
+			return s.createMCPServer()
+		}, nil)
+
+		http.Handle("/sse", handler)
+		http.Handle("/messages", handler)
+		return http.ListenAndServe(":"+s.config.Port, nil)
+	}
+
+	log.Println("Server ready. Listening on stdio...")
 	// Run server with stdio transport
+	mcpServer := s.createMCPServer()
 	transport := &mcp.StdioTransport{}
-	return s.mcpServer.Run(ctx, transport)
+	return mcpServer.Run(ctx, transport)
 }
 
 // Close shuts down the server gracefully
