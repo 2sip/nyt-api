@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"nyt_api/mcp-server/cache"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"nyt_api/mcp-server/cache"
 )
 
 func TestStreamableHTTPHandler(t *testing.T) {
