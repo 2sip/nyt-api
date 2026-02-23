@@ -49,14 +49,14 @@ FROM gcr.io/distroless/static-debian11
 # Copy the binary from the builder stage
 COPY --from=builder /go/bin/nyt-mcp-server /
 
-# Expose the port for the HTTP server
-EXPOSE 8080
-
 # Set default transport to HTTP
 ENV TRANSPORT=http
 
 # Set default port
 ENV MCP_PORT=8080
+
+# Expose the port for the HTTP server
+EXPOSE $MCP_PORT
 
 # Run the binary
 ENTRYPOINT ["/nyt-mcp-server"]
