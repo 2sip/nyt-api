@@ -268,8 +268,8 @@ func (c *NYTClient) GetRSS(ctx context.Context, input RSSInput) (*RSSOutput, err
 
 // TimesWireInput represents input for Times Wire API
 type TimesWireInput struct {
-	Source  string `json:"source,omitempty" description:"Source (all, nyt, inyt)" jsonschema:"default:\"all\""`
-	Section string `json:"section,omitempty" description:"Section (all or name)" jsonschema:"default:\"all\""`
+	Source  string `json:"source" description:"Source (e.g., all, nyt, inyt)"`
+	Section string `json:"section" description:"Section (e.g., all, world, us)"`
 	Limit   int    `json:"limit,omitempty" description:"Limit (default 20)"`
 	URL     string `json:"url,omitempty" description:"Article URL (if set, other params ignored)"`
 }
