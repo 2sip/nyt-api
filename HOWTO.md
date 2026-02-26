@@ -35,39 +35,68 @@ This guide shows you how to use the NY Times Article Search API through three di
 
 ## Option 1: MCP Server (For AI Assistants)
 
-The MCP server allows AI assistants like Claude to search NY Times articles.
+The MCP server allows AI assistants like Claude and Gemini to search NY Times articles.
 
 ### Setup
 
-1. **Build the server:**
+1. **Start the MCP Server:**
+
+   **Method A: Docker (Recommended)**
+   ```bash
+   docker pull ghcr.io/2sip/nyt-api-mcp:latest
+   docker run -d --name nyt-mcp -p 8888:8888 ghcr.io/2sip/nyt-api-mcp:latest
+   ```
+
+   **Method B: Build Locally**
    ```bash
    cd mcp-server
    go build -o nyt-mcp-server
+   ./nyt-mcp-server
    ```
 
-2. **Configure Claude Desktop:**
+2. **Configure Your AI Assistant:**
 
-   Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
+   **For Gemini Desktop:**
+   Edit your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by using the `gemini mcp add` command if applicable):
    ```json
    {
      "mcpServers": {
        "nyt-search": {
-         "command": "/absolute/path/to/nyt-api/mcp-server/nyt-mcp-server",
-         "env": {
-           "NYT_API_KEY": "your-api-key-here",
-           "CACHE_SIZE": "50",
-           "CACHE_TTL": "30m"
-         }
+         "command": "curl",
+         "args": [
+           "-X", "POST",
+           "-H", "Content-Type: application/json",
+           "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
+           "http://localhost:8888/mcp"
+         ]
        }
      }
    }
    ```
 
-3. **Restart Claude Desktop**
+   **For Claude Desktop:**
+   Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
+   ```json
+   {
+     "mcpServers": {
+       "nyt-search": {
+         "command": "curl",
+         "args": [
+           "-X", "POST",
+           "-H", "Content-Type: application/json",
+           "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
+           "http://localhost:8888/mcp"
+         ]
+       }
+     }
+   }
+   ```
+
+3. **Restart your AI Assistant** (Claude or Gemini).
 
 ### Usage
 
-Simply ask Claude to search for articles:
+Simply ask your AI Assistant to search for articles:
 
 **Example prompts:**
 - "Search NY Times for recent articles about artificial intelligence"
@@ -93,21 +122,21 @@ Environment variables you can set:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `NYT_API_KEY` | *required* | Your NY Times API key |
 | `CACHE_SIZE` | 100 | Maximum cached searches |
 | `CACHE_TTL` | 1h | How long to cache results (e.g., "30m", "2h") |
 
 ### Troubleshooting
 
-**Claude can't find the tool:**
-- Restart Claude Desktop
-- Check the config file path is correct
-- Verify the binary path is absolute
+**Assistant can't find the tool:**
+- Restart the desktop app (Claude/Gemini)
+- Check the config file syntax and paths
 
 **Server not responding:**
 - Check the binary exists and is executable
-- Verify API key is set correctly
-- Look for error messages in Claude's logs
+- Look for error messages in your AI Assistant's logs
+
+**"NYT API key is required" Error:**
+- Ensure the MCP environment is sending the `Authorization: Bearer <your-api-key>` or `X-NYT-API-Key: <your-api-key>` header with each request. The Global `NYT_API_KEY` environment variable is no longer supported for MCP. 
 
 ---
 
@@ -283,7 +312,7 @@ func main() {
 
 | Interface | Best For | Pros | Cons |
 |-----------|----------|------|------|
-| **MCP Server** | AI-assisted research, conversational queries | Natural language, cached results, AI integration | Requires Claude Desktop |
+| **MCP Server** | AI-assisted research, conversational queries | Natural language, cached results, AI integration | Requires Claude or Gemini Desktop |
 | **Web Interface** | General browsing, exploring articles | Visual, easy to use, no setup | Need to keep browser open |
 | **CLI/Library** | Automation, scripts, integration | Programmable, flexible, no UI needed | Requires coding |
 
@@ -360,16 +389,12 @@ All interfaces automatically handle rate limits:
 
 ### MCP Server Not Working
 
-**Problem**: Claude can't access NY Times search
+**Problem**: Your AI Assistant can't access NY Times search
 
 **Solutions:**
-1. Restart Claude Desktop completely
+1. Restart Claude/Gemini Desktop completely
 2. Check config file syntax (valid JSON)
-3. Verify binary path is absolute, not relative
-4. Ensure binary has execute permissions:
-   ```bash
-   chmod +x mcp-server/nyt-mcp-server
-   ```
+3. Try querying the server manually with `curl` to verify it is running and accepts the API key
 
 ### Web Server Won't Start
 
@@ -431,8 +456,8 @@ go run cmd/web/server.go
 cd mcp-server
 go build -o nyt-mcp-server
 
-# Configure claude_desktop_config.json
-# Restart Claude Desktop
+# Configure Gemini/Claude Desktop JSON
+# Restart the Desktop app
 ```
 
 **Run CLI**:
