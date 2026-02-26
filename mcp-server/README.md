@@ -22,7 +22,9 @@ THE SOFTWARE.
 
 # NY Times MCP Server
 
-A Model Context Protocol (MCP) server that provides access to the NY Times Article Search API with intelligent caching and rate limiting.
+An open-source Model Context Protocol (MCP) server that provides access to the NY Times Article Search API with intelligent caching and rate limiting.
+
+*Note: This is an independent, open-source project and is not officially affiliated with or endorsed by The New York Times. It relies on the public NYT API.*
 
 ## Features
 
@@ -52,6 +54,21 @@ MCP Client (e.g., Claude Desktop)
 ```
 
 ## Installation
+
+### Running via Docker (Recommended)
+
+You can pull and run the pre-built Docker image from the GitHub Container Registry. Since the server runs on Streamable HTTP, simply map the port and provide your NYT API key:
+
+```bash
+docker pull ghcr.io/2sip/nyt-api-mcp:latest
+docker run -d --rm \
+  -p 8888:8888 \
+  -e NYT_API_KEY="your-api-key-here" \
+  -e MCP_SERVER_PORT="8888" \
+  ghcr.io/2sip/nyt-api-mcp:latest
+```
+
+### Running Locally
 
 ```bash
 cd mcp-server
@@ -295,7 +312,7 @@ export NYT_API_KEY="your-api-key"
 
 ## License
 
-This MCP server is part of the NY Times API project.
+This MCP server is part of the open-source NYT API client project.
 
 ## Related Documentation
 

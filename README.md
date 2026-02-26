@@ -22,7 +22,9 @@ THE SOFTWARE.
 
 # NY Times API - Go Client
 
-A comprehensive Go client library for the New York Times API, supporting Article Search, Archive, Books, Most Popular, RSS, Times Wire, and Top Stories APIs.
+An independent, open-source Go client library for the New York Times API, supporting Article Search, Archive, Books, Most Popular, RSS, Times Wire, and Top Stories APIs.
+
+*Note: This is an independent, open-source project and is not officially affiliated with or endorsed by The New York Times. It relies on the public NYT API.*
 
 ## Features
 
@@ -196,8 +198,10 @@ docker pull ghcr.io/2sip/nyt-api-web:latest
 
 #### 2. Running the MCP Server
 ```bash
-docker run -i --rm \
+docker run -d --rm \
+  -p 8888:8888 \
   -e NYT_API_KEY="your-api-key" \
+  -e MCP_SERVER_PORT="8888" \
   ghcr.io/2sip/nyt-api-mcp:latest
 ```
 
