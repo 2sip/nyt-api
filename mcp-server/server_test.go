@@ -471,7 +471,7 @@ func TestServerRun(t *testing.T) {
 	// but we can ensure it didn't immediately error out.
 	select {
 	case err := <-errCh:
-		// If it errors immediately, that's a failure (unless it's http.ErrServerClosed 
+		// If it errors immediately, that's a failure (unless it's http.ErrServerClosed
 		// which happens on proper shutdown)
 		if err != nil && err != http.ErrServerClosed {
 			t.Fatalf("Server run failed prematurely: %v", err)
