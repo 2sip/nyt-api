@@ -28,9 +28,6 @@ func TestLoadConfig(t *testing.T) {
 
 	config := LoadConfig()
 
-	if config.APIKey != "test-key-config" {
-		t.Errorf("Expected APIKey to be 'test-key-config', got '%s'", config.APIKey)
-	}
 	if config.Port != 9090 {
 		t.Errorf("Expected Port to be 9090, got '%d'", config.Port)
 	}

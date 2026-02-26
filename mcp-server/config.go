@@ -28,8 +28,6 @@ import (
 
 // Config holds the MCP server configuration
 type Config struct {
-	// NYT API Key
-	APIKey string
 
 	// Cache settings
 	CacheSize int
@@ -44,7 +42,6 @@ type Config struct {
 // LoadConfig loads configuration from environment variables with defaults
 func LoadConfig() *Config {
 	return &Config{
-		APIKey:        getEnv("NYT_API_KEY", ""),
 		CacheSize:     getEnvAsInt("CACHE_SIZE", 100),
 		CacheTTL:      getEnvAsDuration("CACHE_TTL", 1*time.Hour),
 		ServerName:    getEnv("MCP_SERVER_NAME", "nyt-mcp-server"),

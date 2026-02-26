@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 
 	nytapi "nyt_api/api"
@@ -130,15 +131,11 @@ func (st *StatsTracker) GetStats() (total, success, failed, hits, misses int64) 
 
 // NewServer creates a new MCP server instance
 func NewServer(config *Config) (*Server, error) {
-	if config.APIKey == "" {
-		return nil, fmt.Errorf("NYT_API_KEY environment variable is required")
-	}
-
 	// Create cache
 	cacheInst := cache.NewLRUCache(config.CacheSize, config.CacheTTL)
 
 	// Create NY Times API client
-	client := NewNYTClient(config.APIKey, cacheInst)
+	client := NewNYTClient(cacheInst)
 
 	// Create worker pool (10 concurrent workers)
 	workerPool := NewWorkerPool(10)
@@ -306,6 +303,17 @@ func (s *Server) handleSearchArticles(
 	// Track request
 	s.statsTracker.IncrementTotalRequests()
 
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{
+			IsError: true,
+			Content: []mcp.Content{
+				&mcp.TextContent{Text: err.Error()},
+			},
+		}, nil, nil
+	}
+
 	// Acquire worker from pool (supports concurrent requests)
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
@@ -321,7 +329,7 @@ func (s *Server) handleSearchArticles(
 	defer s.workerPool.Release()
 
 	// Call the API with caching (thread-safe)
-	output, err := s.client.SearchArticles(ctx, input)
+	output, err := s.client.SearchArticles(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{
@@ -428,7 +436,7 @@ func (s *Server) Run(ctx context.Context) error {
 
 	httpServer := &http.Server{
 		Addr:    fmt.Sprintf(":%d", s.config.Port),
-		Handler: handler,
+		Handler: AuthMiddleware(handler),
 	}
 
 	go func() {
@@ -456,19 +464,56 @@ func max(a, b int64) int64 {
 	return b
 }
 
+type contextKey string
+
+const apiKeyContextKey contextKey = "nyt_api_key"
+
+// AuthMiddleware extracts the API key from the request headers
+func AuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		apiKey := r.Header.Get("X-NYT-API-Key")
+		if apiKey == "" {
+			// Try Authorization header
+			authHeader := r.Header.Get("Authorization")
+			if strings.HasPrefix(authHeader, "Bearer ") {
+				apiKey = strings.TrimPrefix(authHeader, "Bearer ")
+			}
+		}
+
+		ctx := context.WithValue(r.Context(), apiKeyContextKey, apiKey)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// getAPIKey extracts the API key from context
+func getAPIKey(ctx context.Context) (string, error) {
+	apiKey, ok := ctx.Value(apiKeyContextKey).(string)
+	if !ok || apiKey == "" {
+		return "", fmt.Errorf("NYT API key is required. Please provide it via the 'Authorization: Bearer <key>' or 'X-NYT-API-Key' header")
+	}
+	return apiKey, nil
+}
+
 func (s *Server) handleGetArchive(
 	ctx context.Context,
 	req *mcp.CallToolRequest,
 	input ArchiveInput,
 ) (*mcp.CallToolResult, interface{}, error) {
 	s.statsTracker.IncrementTotalRequests()
+
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
+	}
+
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
 	}
 	defer s.workerPool.Release()
 
-	output, err := s.client.GetArchive(ctx, input)
+	output, err := s.client.GetArchive(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
@@ -497,13 +542,20 @@ func (s *Server) handleGetBooksList(
 	input BooksListInput,
 ) (*mcp.CallToolResult, interface{}, error) {
 	s.statsTracker.IncrementTotalRequests()
+
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
+	}
+
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
 	}
 	defer s.workerPool.Release()
 
-	output, err := s.client.GetBooksList(ctx, input)
+	output, err := s.client.GetBooksList(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
@@ -532,13 +584,20 @@ func (s *Server) handleGetBooksOverview(
 	input BooksOverviewInput,
 ) (*mcp.CallToolResult, interface{}, error) {
 	s.statsTracker.IncrementTotalRequests()
+
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
+	}
+
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
 	}
 	defer s.workerPool.Release()
 
-	output, err := s.client.GetBooksOverview(ctx, input)
+	output, err := s.client.GetBooksOverview(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
@@ -567,13 +626,20 @@ func (s *Server) handleGetMostPopular(
 	input MostPopularInput,
 ) (*mcp.CallToolResult, interface{}, error) {
 	s.statsTracker.IncrementTotalRequests()
+
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
+	}
+
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
 	}
 	defer s.workerPool.Release()
 
-	output, err := s.client.GetMostPopular(ctx, input)
+	output, err := s.client.GetMostPopular(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
@@ -602,13 +668,20 @@ func (s *Server) handleGetRSS(
 	input RSSInput,
 ) (*mcp.CallToolResult, interface{}, error) {
 	s.statsTracker.IncrementTotalRequests()
+
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
+	}
+
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
 	}
 	defer s.workerPool.Release()
 
-	output, err := s.client.GetRSS(ctx, input)
+	output, err := s.client.GetRSS(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
@@ -637,13 +710,20 @@ func (s *Server) handleGetTimesWire(
 	input TimesWireInput,
 ) (*mcp.CallToolResult, interface{}, error) {
 	s.statsTracker.IncrementTotalRequests()
+
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
+	}
+
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
 	}
 	defer s.workerPool.Release()
 
-	output, err := s.client.GetTimesWire(ctx, input)
+	output, err := s.client.GetTimesWire(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil
@@ -672,13 +752,20 @@ func (s *Server) handleGetTopStories(
 	input TopStoriesInput,
 ) (*mcp.CallToolResult, interface{}, error) {
 	s.statsTracker.IncrementTotalRequests()
+
+	apiKey, err := getAPIKey(ctx)
+	if err != nil {
+		s.statsTracker.IncrementFailedRequests()
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
+	}
+
 	if err := s.workerPool.Acquire(ctx); err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("Server busy: %v", err)}}}, nil, nil
 	}
 	defer s.workerPool.Release()
 
-	output, err := s.client.GetTopStories(ctx, input)
+	output, err := s.client.GetTopStories(ctx, apiKey, input)
 	if err != nil {
 		s.statsTracker.IncrementFailedRequests()
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: formatError(err)}}}, nil, nil

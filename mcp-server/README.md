@@ -63,7 +63,6 @@ You can pull and run the pre-built Docker image from the GitHub Container Regist
 docker pull ghcr.io/2sip/nyt-api-mcp:latest
 docker run -d --rm \
   -p 8888:8888 \
-  -e NYT_API_KEY="your-api-key-here" \
   -e MCP_SERVER_PORT="8888" \
   ghcr.io/2sip/nyt-api-mcp:latest
 ```
@@ -81,7 +80,6 @@ Configure the server using environment variables:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `NYT_API_KEY` | NY Times API key (**required**) | - |
 | `CACHE_SIZE` | Maximum number of cached entries | 100 |
 | `CACHE_TTL` | Cache entry time-to-live | 1h |
 | `MCP_SERVER_NAME` | Server name | nyt-mcp-server |
@@ -91,7 +89,6 @@ Configure the server using environment variables:
 ### Example Configuration
 
 ```bash
-export NYT_API_KEY="your-api-key-here"
 export CACHE_SIZE=50
 export CACHE_TTL=30m
 export MCP_SERVER_PORT=9090
@@ -102,8 +99,6 @@ export MCP_SERVER_PORT=9090
 ### Running the Server
 
 ```bash
-# With environment variables
-export NYT_API_KEY="your-key"
 cd mcp-server
 ./nyt-mcp-server
 ```
@@ -190,6 +185,7 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
       "args": [
         "-X", "POST",
         "-H", "Content-Type: application/json",
+        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
         "http://localhost:8888/message"
       ],
       "env": {}
@@ -291,12 +287,11 @@ From benchmark tests on Apple M1 Pro:
 
 ## Troubleshooting
 
-### "NYT_API_KEY environment variable is required"
+### "NYT API key is required"
 
-Set the `NYT_API_KEY` environment variable before running the server:
-```bash
-export NYT_API_KEY="your-api-key"
-```
+The server no longer uses the `NYT_API_KEY` environment variable. Ensure your MCP Client passes the key via an HTTP Header when connecting to the server:
+- `Authorization: Bearer <your-key>`
+- `X-NYT-API-Key: <your-key>`
 
 ### Server not responding
 

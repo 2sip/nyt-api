@@ -111,7 +111,6 @@ func TestHandleGetTopStories(t *testing.T) {
 
 	// Create server
 	config := &Config{
-		APIKey:        "test-key",
 		CacheSize:     100,
 		CacheTTL:      1 * time.Minute,
 		ServerName:    "test-server",
@@ -123,7 +122,7 @@ func TestHandleGetTopStories(t *testing.T) {
 	}
 
 	// Call handler directly
-	ctx := context.Background()
+	ctx := context.WithValue(context.Background(), apiKeyContextKey, "test-key")
 	req := &mcp.CallToolRequest{}
 	input := TopStoriesInput{Section: "home"}
 
@@ -183,7 +182,6 @@ func TestHandleGetTopStoriesCacheHit(t *testing.T) {
 
 	// Create server
 	config := &Config{
-		APIKey:        "test-key",
 		CacheSize:     100,
 		CacheTTL:      1 * time.Minute,
 		ServerName:    "test-server",
@@ -194,7 +192,7 @@ func TestHandleGetTopStoriesCacheHit(t *testing.T) {
 		t.Fatalf("Failed to create server: %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := context.WithValue(context.Background(), apiKeyContextKey, "test-key")
 	req := &mcp.CallToolRequest{}
 	input := TopStoriesInput{Section: "home"}
 
@@ -442,12 +440,11 @@ func BenchmarkStatsTrackerReadParallel(b *testing.B) {
 // TestServerRun tests that the server's HTTP server starts and responds
 func TestServerRun(t *testing.T) {
 	config := &Config{
-		APIKey:        "test-key",
-		CacheSize:     10,
+		CacheSize:     100,
 		CacheTTL:      1 * time.Minute,
-		ServerName:    "test-server-run",
+		ServerName:    "test-server",
 		ServerVersion: "1.0.0",
-		Port:          0, // Use a dynamic port
+		Port:          8888, // Use a dynamic port
 	}
 
 	server, err := NewServer(config)
@@ -455,7 +452,7 @@ func TestServerRun(t *testing.T) {
 		t.Fatalf("Failed to create server: %v", err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.WithValue(context.Background(), apiKeyContextKey, "test-key"))
 	defer cancel()
 
 	// Run the server in a goroutine
@@ -521,7 +518,6 @@ func TestHandleGetTimesWire(t *testing.T) {
 
 	// Create server
 	config := &Config{
-		APIKey:        "test-key",
 		CacheSize:     100,
 		CacheTTL:      1 * time.Minute,
 		ServerName:    "test-server",
@@ -532,8 +528,8 @@ func TestHandleGetTimesWire(t *testing.T) {
 		t.Fatalf("Failed to create server: %v", err)
 	}
 
-	// Call handler directly
-	ctx := context.Background()
+	// Call handler twice directly to test caching
+	ctx := context.WithValue(context.Background(), apiKeyContextKey, "test-key")
 	req := &mcp.CallToolRequest{}
 	input := TimesWireInput{
 		Source:  "all",

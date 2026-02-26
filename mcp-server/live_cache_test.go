@@ -16,10 +16,9 @@ func TestLiveGetTopStoriesCacheHit(t *testing.T) {
 	}
 
 	config := &Config{
-		APIKey:        apiKey,
-		CacheSize:     100,
+		CacheSize:     10,
 		CacheTTL:      1 * time.Minute,
-		ServerName:    "test-live-server",
+		ServerName:    "test-server",
 		ServerVersion: "1.0.0",
 	}
 
