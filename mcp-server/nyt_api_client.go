@@ -31,15 +31,13 @@ import (
 
 // NYTClient wraps the NY Times API client with caching and rate limiting
 type NYTClient struct {
-	apiKey string
-	cache  *cache.LRUCache
+	cache *cache.LRUCache
 }
 
 // NewNYTClient creates a new NY Times API client wrapper
-func NewNYTClient(apiKey string, cacheInst *cache.LRUCache) *NYTClient {
+func NewNYTClient(cacheInst *cache.LRUCache) *NYTClient {
 	return &NYTClient{
-		apiKey: apiKey,
-		cache:  cacheInst,
+		cache: cacheInst,
 	}
 }
 
@@ -61,7 +59,7 @@ type SearchArticlesOutput struct {
 }
 
 // SearchArticles searches for articles with caching
-func (c *NYTClient) SearchArticles(ctx context.Context, input SearchArticlesInput) (*SearchArticlesOutput, error) {
+func (c *NYTClient) SearchArticles(ctx context.Context, apiKey string, input SearchArticlesInput) (*SearchArticlesOutput, error) {
 	// Generate cache key
 	cacheKey := cache.GenerateKey(input)
 
@@ -84,7 +82,7 @@ func (c *NYTClient) SearchArticles(ctx context.Context, input SearchArticlesInpu
 		EndDate:     input.EndDate,
 		Sort:        input.Sort,
 		Page:        input.Page,
-		APIKey:      c.apiKey,
+		APIKey:      apiKey,
 	}
 
 	result, err := nytapi.SearchArticlesWithContext(ctx, params)
@@ -115,7 +113,7 @@ type ArchiveOutput struct {
 }
 
 // GetArchive retrieves archive data
-func (c *NYTClient) GetArchive(ctx context.Context, input ArchiveInput) (*ArchiveOutput, error) {
+func (c *NYTClient) GetArchive(ctx context.Context, apiKey string, input ArchiveInput) (*ArchiveOutput, error) {
 	cacheKey := cache.GenerateKey(input)
 	if cached, found := c.cache.Get(cacheKey); found {
 		if result, ok := cached.(*nytapi.ArticleSearchResult); ok {
@@ -123,7 +121,7 @@ func (c *NYTClient) GetArchive(ctx context.Context, input ArchiveInput) (*Archiv
 		}
 	}
 
-	result, err := nytapi.GetArchiveWithContext(ctx, input.Year, input.Month, c.apiKey)
+	result, err := nytapi.GetArchiveWithContext(ctx, input.Year, input.Month, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +143,7 @@ type BooksListOutput struct {
 }
 
 // GetBooksList retrieves books list
-func (c *NYTClient) GetBooksList(ctx context.Context, input BooksListInput) (*BooksListOutput, error) {
+func (c *NYTClient) GetBooksList(ctx context.Context, apiKey string, input BooksListInput) (*BooksListOutput, error) {
 	cacheKey := cache.GenerateKey(input)
 	if cached, found := c.cache.Get(cacheKey); found {
 		if result, ok := cached.(*nytapi.ListResponse); ok {
@@ -153,7 +151,7 @@ func (c *NYTClient) GetBooksList(ctx context.Context, input BooksListInput) (*Bo
 		}
 	}
 
-	result, err := nytapi.GetBestSellersListWithContext(ctx, input.Date, input.ListName, c.apiKey)
+	result, err := nytapi.GetBestSellersListWithContext(ctx, input.Date, input.ListName, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +172,7 @@ type BooksOverviewOutput struct {
 }
 
 // GetBooksOverview retrieves books overview
-func (c *NYTClient) GetBooksOverview(ctx context.Context, input BooksOverviewInput) (*BooksOverviewOutput, error) {
+func (c *NYTClient) GetBooksOverview(ctx context.Context, apiKey string, input BooksOverviewInput) (*BooksOverviewOutput, error) {
 	cacheKey := cache.GenerateKey(input)
 	if cached, found := c.cache.Get(cacheKey); found {
 		if result, ok := cached.(*nytapi.OverviewResponse); ok {
@@ -182,7 +180,7 @@ func (c *NYTClient) GetBooksOverview(ctx context.Context, input BooksOverviewInp
 		}
 	}
 
-	result, err := nytapi.GetBestSellersOverviewWithContext(ctx, input.Date, c.apiKey)
+	result, err := nytapi.GetBestSellersOverviewWithContext(ctx, input.Date, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +203,7 @@ type MostPopularOutput struct {
 }
 
 // GetMostPopular retrieves most popular articles
-func (c *NYTClient) GetMostPopular(ctx context.Context, input MostPopularInput) (*MostPopularOutput, error) {
+func (c *NYTClient) GetMostPopular(ctx context.Context, apiKey string, input MostPopularInput) (*MostPopularOutput, error) {
 	cacheKey := cache.GenerateKey(input)
 	if cached, found := c.cache.Get(cacheKey); found {
 		if result, ok := cached.(*nytapi.PopularResponse); ok {
@@ -218,11 +216,11 @@ func (c *NYTClient) GetMostPopular(ctx context.Context, input MostPopularInput) 
 
 	switch input.Type {
 	case "emailed":
-		result, err = nytapi.GetMostEmailedWithContext(ctx, input.Period, c.apiKey)
+		result, err = nytapi.GetMostEmailedWithContext(ctx, input.Period, apiKey)
 	case "shared":
-		result, err = nytapi.GetMostSharedWithContext(ctx, input.Period, input.ShareType, c.apiKey)
+		result, err = nytapi.GetMostSharedWithContext(ctx, input.Period, input.ShareType, apiKey)
 	case "viewed":
-		result, err = nytapi.GetMostViewedWithContext(ctx, input.Period, c.apiKey)
+		result, err = nytapi.GetMostViewedWithContext(ctx, input.Period, apiKey)
 	default:
 		return nil, fmt.Errorf("invalid type: %s", input.Type)
 	}
@@ -247,7 +245,7 @@ type RSSOutput struct {
 }
 
 // GetRSS retrieves RSS feed
-func (c *NYTClient) GetRSS(ctx context.Context, input RSSInput) (*RSSOutput, error) {
+func (c *NYTClient) GetRSS(ctx context.Context, apiKey string, input RSSInput) (*RSSOutput, error) {
 	// RSS feeds update frequently, maybe cache for shorter time or use separate cache
 	// For now using same cache
 	cacheKey := cache.GenerateKey(input)
@@ -281,7 +279,7 @@ type TimesWireOutput struct {
 }
 
 // GetTimesWire retrieves Times Wire content
-func (c *NYTClient) GetTimesWire(ctx context.Context, input TimesWireInput) (*TimesWireOutput, error) {
+func (c *NYTClient) GetTimesWire(ctx context.Context, apiKey string, input TimesWireInput) (*TimesWireOutput, error) {
 	cacheKey := cache.GenerateKey(input)
 	if cached, found := c.cache.Get(cacheKey); found {
 		if result, ok := cached.(*nytapi.WireResponse); ok {
@@ -293,9 +291,9 @@ func (c *NYTClient) GetTimesWire(ctx context.Context, input TimesWireInput) (*Ti
 	var err error
 
 	if input.URL != "" {
-		result, err = nytapi.GetContentByURLWithContext(ctx, input.URL, c.apiKey)
+		result, err = nytapi.GetContentByURLWithContext(ctx, input.URL, apiKey)
 	} else {
-		result, err = nytapi.GetContentWithContext(ctx, input.Source, input.Section, input.Limit, 0, c.apiKey)
+		result, err = nytapi.GetContentWithContext(ctx, input.Source, input.Section, input.Limit, 0, apiKey)
 	}
 
 	if err != nil {
@@ -318,7 +316,7 @@ type TopStoriesOutput struct {
 }
 
 // GetTopStories retrieves Top Stories
-func (c *NYTClient) GetTopStories(ctx context.Context, input TopStoriesInput) (*TopStoriesOutput, error) {
+func (c *NYTClient) GetTopStories(ctx context.Context, apiKey string, input TopStoriesInput) (*TopStoriesOutput, error) {
 	cacheKey := cache.GenerateKey(input)
 	if cached, found := c.cache.Get(cacheKey); found {
 		if result, ok := cached.(*nytapi.TopStoriesResponse); ok {
@@ -326,7 +324,7 @@ func (c *NYTClient) GetTopStories(ctx context.Context, input TopStoriesInput) (*
 		}
 	}
 
-	result, err := nytapi.GetTopStoriesWithContext(ctx, input.Section, c.apiKey)
+	result, err := nytapi.GetTopStoriesWithContext(ctx, input.Section, apiKey)
 	if err != nil {
 		return nil, err
 	}
