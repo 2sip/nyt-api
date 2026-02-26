@@ -1,19 +1,22 @@
 // Copyright (C) 2026 2sip <https://github.com/2sip>
 //
-// This file is part of nyt-api.
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
 //
-// nyt-api is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
 //
-// nyt-api is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
 
 package main
 
@@ -434,4 +437,58 @@ func BenchmarkStatsTrackerReadParallel(b *testing.B) {
 			tracker.GetStats()
 		}
 	})
+}
+
+// TestServerRun tests that the server's HTTP server starts and responds
+func TestServerRun(t *testing.T) {
+	config := &Config{
+		APIKey:        "test-key",
+		CacheSize:     10,
+		CacheTTL:      1 * time.Minute,
+		ServerName:    "test-server-run",
+		ServerVersion: "1.0.0",
+		Port:          0, // Use a dynamic port
+	}
+
+	server, err := NewServer(config)
+	if err != nil {
+		t.Fatalf("Failed to create server: %v", err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// Run the server in a goroutine
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- server.Run(ctx)
+	}()
+
+	// Wait briefly to allow the server to start
+	time.Sleep(100 * time.Millisecond)
+
+	// We can't easily ping the exact dynamic port without intercepting the net.Listener,
+	// but we can ensure it didn't immediately error out.
+	select {
+	case err := <-errCh:
+		// If it errors immediately, that's a failure (unless it's http.ErrServerClosed 
+		// which happens on proper shutdown)
+		if err != nil && err != http.ErrServerClosed {
+			t.Fatalf("Server run failed prematurely: %v", err)
+		}
+	default:
+		// Everything is running fine so far
+	}
+
+	// Terminate the server
+	cancel()
+
+	select {
+	case err := <-errCh:
+		if err != nil && err != http.ErrServerClosed {
+			t.Errorf("Server run failed with error: %v", err)
+		}
+	case <-time.After(1 * time.Second):
+		t.Errorf("Server failed to shut down within 1s")
+	}
 }

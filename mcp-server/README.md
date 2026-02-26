@@ -1,20 +1,23 @@
 <!--
 Copyright (C) 2026 2sip <https://github.com/2sip>
 
-This file is part of nyt-api.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-nyt-api is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-nyt-api is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 -->
 
 # NY Times MCP Server
@@ -30,16 +33,16 @@ A Model Context Protocol (MCP) server that provides access to the NY Times Artic
 - **🎯 Multi-threaded**: Worker pool with 10 concurrent workers for efficient request processing
 - **📊 Dual Statistics**: Monitor both cache performance and server metrics
 - **🔒 Thread-safe**: All components use proper synchronization (RWMutex, mutexes, semaphores)
-- **🔌 Stdio Transport**: Standard MCP stdio transport for easy integration
+- **🔌 Streaming HTTP Transport**: Uses `StreamableHTTPHandler` for robust JSON streaming over standard HTTP
 
 ## Architecture
 
 ```
 MCP Client (e.g., Claude Desktop)
         ↓
-   MCP Protocol (stdio)
+   MCP Protocol (Streaming HTTP)
         ↓
-    MCP Server
+    MCP Server (Port: 8888)
         ↓
    Cache Layer (LRU + TTL)
         ↓
@@ -64,8 +67,9 @@ Configure the server using environment variables:
 | `NYT_API_KEY` | NY Times API key (**required**) | - |
 | `CACHE_SIZE` | Maximum number of cached entries | 100 |
 | `CACHE_TTL` | Cache entry time-to-live | 1h |
-| `SERVER_NAME` | Server name | nyt-mcp-server |
-| `SERVER_VERSION` | Server version | 1.0.0 |
+| `MCP_SERVER_NAME` | Server name | nyt-mcp-server |
+| `MCP_SERVER_VERSION` | Server version | 1.0.0 |
+| `MCP_SERVER_PORT` | HTTP Server port | 8888 |
 
 ### Example Configuration
 
@@ -73,6 +77,7 @@ Configure the server using environment variables:
 export NYT_API_KEY="your-api-key-here"
 export CACHE_SIZE=50
 export CACHE_TTL=30m
+export MCP_SERVER_PORT=9090
 ```
 
 ## Usage
@@ -164,16 +169,19 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "/absolute/path/to/nyt-api/mcp-server/nyt-mcp-server",
-      "env": {
-        "NYT_API_KEY": "your-api-key-here",
-        "CACHE_SIZE": "50",
-        "CACHE_TTL": "30m"
-      }
+      "command": "curl",
+      "args": [
+        "-X", "POST",
+        "-H", "Content-Type: application/json",
+        "http://localhost:8888/message"
+      ],
+      "env": {}
     }
   }
 }
 ```
+
+*Note: Since the server now uses `StreamableHTTPHandler`, it's recommended to connect via an HTTP client or an MCP bridge that supports streaming HTTP rather than `stdio`.*
 
 ## Development
 
@@ -195,7 +203,7 @@ mcp-server/
 ├── main.go              # Entry point
 ├── server.go            # MCP server implementation
 ├── config.go            # Configuration management
-├── client.go            # NY Times API client wrapper
+├── nyt_api_client.go    # NY Times API client wrapper
 ├── cache/
 │   ├── lru.go           # LRU cache implementation
 │   └── lru_test.go      # Cache tests

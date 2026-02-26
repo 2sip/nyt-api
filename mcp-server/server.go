@@ -1,19 +1,22 @@
 // Copyright (C) 2026 2sip <https://github.com/2sip>
 //
-// This file is part of nyt-api.
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
 //
-// nyt-api is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
 //
-// nyt-api is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
 
 package main
 
@@ -22,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"sync"
 
 	nytapi "nyt_api/api"
@@ -330,7 +334,7 @@ func (s *Server) handleSearchArticles(
 		}, nil, nil
 	}
 
-	// Update statistics
+	// Update statisticsx
 	s.statsTracker.IncrementSuccessfulRequests()
 	if output.CacheHit {
 		s.statsTracker.IncrementCacheHit()
@@ -412,15 +416,27 @@ func (s *Server) handleServerStatsResource(
 
 // Run starts the MCP server
 func (s *Server) Run(ctx context.Context) error {
-	log.Printf("Starting %s v%s", s.config.ServerName, s.config.ServerVersion)
+	log.Printf("Starting %s v%s on port %d", s.config.ServerName, s.config.ServerVersion, s.config.Port)
 	log.Printf("Cache: size=%d, TTL=%s", s.config.CacheSize, s.config.CacheTTL)
 	log.Printf("Worker Pool: %d concurrent workers", s.workerPool.workers)
-	log.Println("Server ready. Listening on stdio...")
+	log.Println("Server ready. Listening on HTTP port...")
 	log.Println("Thread-safe components: Cache (RWMutex), Rate Limiter, Worker Pool, Stats Tracker")
 
-	// Run server with stdio transport
-	transport := &mcp.StdioTransport{}
-	return s.mcpServer.Run(ctx, transport)
+	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
+		return s.mcpServer
+	}, &mcp.StreamableHTTPOptions{JSONResponse: true})
+
+	httpServer := &http.Server{
+		Addr:    fmt.Sprintf(":%d", s.config.Port),
+		Handler: handler,
+	}
+
+	go func() {
+		<-ctx.Done()
+		httpServer.Close()
+	}()
+
+	return httpServer.ListenAndServe()
 }
 
 // Close shuts down the server gracefully
