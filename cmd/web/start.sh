@@ -17,9 +17,9 @@
 # You should have received a copy of the GNU General Public License
 # along with nyt-api. If not, see <https://www.gnu.org/licenses/>.
 
-# NY Times Article Search Web Interface - Start Script
+# Open Source NY Times Article Search Web Interface - Start Script
 
-echo "🗞️  NY Times Article Search Web Interface"
+echo "🗞️  Open Source NY Times Article Search Web Interface"
 echo "=========================================="
 echo ""
 

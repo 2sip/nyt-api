@@ -20,9 +20,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 
-# NY Times API Web Interface
+# Open-Source NY Times API Web Interface
 
-A modern, comprehensive web interface for interacting with the New York Times API. It provides a user-friendly way to explore various NY Times datasets without writing code.
+A modern, comprehensive open-source web interface for interacting with the New York Times API. It provides a user-friendly way to explore various NY Times datasets without writing code.
+
+*Note: This is an independent, open-source project and is not officially affiliated with or endorsed by The New York Times.*
 
 ## Features
 
@@ -126,4 +128,4 @@ To modify the web interface:
 
 ## License
 
-This web interface uses the NY Times API. Please review the [NY Times API Terms of Service](https://developer.nytimes.com/terms) for usage guidelines.
+This open-source web interface uses the public NY Times API. Please review the [NY Times API Terms of Service](https://developer.nytimes.com/terms) for usage guidelines.

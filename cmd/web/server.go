@@ -134,7 +134,7 @@ func main() {
 	http.HandleFunc("/api/check-env", handleCheckEnv)
 
 	port := "8080"
-	fmt.Printf("🚀 NY Times Article Search Web Interface\n")
+	fmt.Printf("🚀 Open Source NY Times Article Search Web Interface\n")
 	fmt.Printf("📡 Server starting on http://localhost:%s\n", port)
 	fmt.Printf("🔑 API Key options:\n")
 	fmt.Printf("   1. Enter directly in the web interface\n")
