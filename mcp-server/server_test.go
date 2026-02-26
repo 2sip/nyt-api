@@ -492,3 +492,75 @@ func TestServerRun(t *testing.T) {
 		t.Errorf("Server failed to shut down within 1s")
 	}
 }
+
+// TestHandleGetTimesWire tests the times wire handler
+func TestHandleGetTimesWire(t *testing.T) {
+	// Mock API server
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/content/all/world.json" {
+			t.Errorf("Expected path /content/all/world.json, got %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{
+            "status": "OK",
+            "num_results": 1,
+            "results": [
+                {
+                    "title": "Times Wire Story",
+                    "url": "https://example.com"
+                }
+            ]
+        }`))
+	}))
+	defer ts.Close()
+
+	// Override Base URLs
+	originalURL := nytapi.TimesWireBaseURL
+	nytapi.TimesWireBaseURL = ts.URL
+	defer func() { nytapi.TimesWireBaseURL = originalURL }()
+
+	// Create server
+	config := &Config{
+		APIKey:        "test-key",
+		CacheSize:     100,
+		CacheTTL:      1 * time.Minute,
+		ServerName:    "test-server",
+		ServerVersion: "1.0.0",
+	}
+	server, err := NewServer(config)
+	if err != nil {
+		t.Fatalf("Failed to create server: %v", err)
+	}
+
+	// Call handler directly
+	ctx := context.Background()
+	req := &mcp.CallToolRequest{}
+	input := TimesWireInput{
+		Source:  "all",
+		Section: "world",
+	}
+
+	result, _, err := server.handleGetTimesWire(ctx, req, input)
+	if err != nil {
+		t.Fatalf("Handler returned error: %v", err)
+	}
+
+	if result.IsError {
+		t.Errorf("Result indicates error: %v", result.Content)
+	}
+
+	// Verify content
+	if len(result.Content) == 0 {
+		t.Fatal("No content returned")
+	}
+
+	textContent, ok := result.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatal("Content is not TextContent")
+	}
+
+	expectedText := "Times Wire returned 1 results."
+	if textContent.Text != expectedText {
+		t.Errorf("Expected text %q, got %q", expectedText, textContent.Text)
+	}
+}
