@@ -22,7 +22,7 @@ THE SOFTWARE.
 
 # NY Times MCP Server
 
-An open-source Model Context Protocol (MCP) server that provides access to the NY Times Article Search API with intelligent caching and rate limiting.
+An open-source Model Context Protocol (MCP) server that provides comprehensive access to the NY Times API Suite (including Article Search, Books, Archive, and more) with intelligent caching and rate limiting.
 
 *Note: This is an independent, open-source project and is not officially affiliated with or endorsed by The New York Times. It relies on the public NYT API.*
 

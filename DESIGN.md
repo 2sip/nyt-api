@@ -20,7 +20,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 
-# NY Times Article Search API - Design Document
+# NY Times API Suite - Design Document
 
 ## Overview
 
@@ -58,7 +58,7 @@ This document describes the architecture and design decisions for the NY Times A
         ▼                 ▼                  ▼                  ▼
 ┌───────────────┐  ┌──────────────┐  ┌──────────────┐  ┌────────────────┐
 │ Web Interface │  │ MCP Server   │  │Example Program│  │ Direct API Use │
-│  (Port 8080)  │  │  (stdio)     │  │ (example/*)   │  │  (import pkg)  │
+│ (Port 8080)  │  │ (HTTP Streaming)│  │ (example/*)   │  │  (import pkg)  │
 └───────┬───────┘  └──────┬───────┘  └──────┬───────┘  └────────┬────────┘
         │                 │                  │                  │
         │          ┌──────┴──────┐          │                  │

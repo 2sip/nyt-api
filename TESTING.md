@@ -22,7 +22,7 @@ THE SOFTWARE.
 
 # Testing Guide
 
-This document describes the test suite for the NY Times Article Search API client and web interface.
+This document describes the test suite for the NY Times API Suite client, MCP server, and web interface.
 
 ## Test Files
 

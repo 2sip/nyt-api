@@ -22,7 +22,7 @@ THE SOFTWARE.
 
 # NY Times Article Search - How To Use
 
-This guide shows you how to use the NY Times Article Search API through three different interfaces: the MCP Server, Web Interface, and Command Line.
+This guide shows you how to use the NY Times API Suite through three different interfaces: the MCP Server, Web Interface, and Command Line.
 
 ## Prerequisites
 
@@ -458,13 +458,10 @@ docker run -d --name nyt-mcp -p SERVER_PORT:SERVER_PORT -e MCP_SERVER_PORT="SERV
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "curl",
-      "args": [
-        "-X", "POST",
-        "-H", "Content-Type: application/json",
-        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://SERVER_URL:SERVER_PORT/mcp"
-      ]
+      "url": "http://SERVER_URL:SERVER_PORT",
+      "headers": {
+        "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+      }
     }
   }
 }
