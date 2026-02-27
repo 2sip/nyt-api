@@ -57,7 +57,7 @@ The MCP server allows AI agents, including Claude, Gemini, and custom agents, to
 2.**Configure Your AI Agent:**
 
    **For Gemini Desktop:**
-   Edit your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by using the `gemini mcp add` command if applicable):
+    Edit your Gemini MCP configuration file (e.g., `~/.gemini/settings.json` or by using the `gemini mcp add` command if applicable):
    ```json
    {
      "mcpServers": {
@@ -72,7 +72,7 @@ The MCP server allows AI agents, including Claude, Gemini, and custom agents, to
    ```
 
    **For Claude Desktop:**
-   Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
+    Edit `~/.claude.json`:
    ```json
    {
      "mcpServers": {
@@ -453,7 +453,7 @@ docker pull ghcr.io/2sip/nyt-api-mcp:latest
 docker run -d --name nyt-mcp -p SERVER_PORT:SERVER_PORT -e MCP_SERVER_PORT="SERVER_PORT" ghcr.io/2sip/nyt-api-mcp:latest
 ```
 
-**Configure Gemini Desktop** (`~/.gemini/mcp.json`):
+**Configure Gemini Desktop** (`~/.gemini/settings.json`):
 ```json
 {
   "mcpServers": {
@@ -467,7 +467,7 @@ docker run -d --name nyt-mcp -p SERVER_PORT:SERVER_PORT -e MCP_SERVER_PORT="SERV
 }
 ```
 
-**Configure Claude Desktop** (`claude_desktop_config.json`):
+**Configure Claude Desktop** (`~/.claude.json`):
 ```json
 {
   "mcpServers": {

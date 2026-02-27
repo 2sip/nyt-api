@@ -175,7 +175,7 @@ Returns server request statistics in JSON format.
 
 ### Gemini Desktop
 
-Add to your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by using the `gemini mcp add` command if applicable):
+Add to your Gemini MCP configuration file (e.g., `~/.gemini/settings.json` or by using the `gemini mcp add` command if applicable):
 
 ```json
 {
@@ -192,7 +192,7 @@ Add to your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by usin
 
 ### Claude Desktop
 
-Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/claude_desktop_config.json`):
+Add to your Claude Desktop configuration (`~/.claude.json`):
 
 ```json
 {

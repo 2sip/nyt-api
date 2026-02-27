@@ -61,7 +61,7 @@ docker run -d --rm \
 
 Since the MCP server runs via HTTP, you must provide your NYT API key via the `Authorization: Bearer` or `X-NYT-API-Key` HTTP headers in your desktop configuration JSON file.
 
-**For Gemini Desktop:** (`~/.gemini/mcp.json`)
+**For Gemini Desktop:** (`~/.gemini/settings.json`)
 ```json
 {
   "mcpServers": {
@@ -75,7 +75,7 @@ Since the MCP server runs via HTTP, you must provide your NYT API key via the `A
 }
 ```
 
-**For Claude Desktop:** (`claude_desktop_config.json`)
+**For Claude Desktop:** (`~/.claude.json`)
 ```json
 {
   "mcpServers": {
