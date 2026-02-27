@@ -54,7 +54,7 @@ The MCP server allows AI agents, including Claude, Gemini, and custom agents, to
    ./nyt-mcp-server
    ```
 
-2. **Configure Your AI Agent:**
+2.**Configure Your AI Agent:**
 
    **For Gemini Desktop:**
    Edit your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by using the `gemini mcp add` command if applicable):
@@ -62,13 +62,10 @@ The MCP server allows AI agents, including Claude, Gemini, and custom agents, to
    {
      "mcpServers": {
        "nyt-search": {
-         "command": "curl",
-         "args": [
-           "-X", "POST",
-           "-H", "Content-Type: application/json",
-           "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-           "http://SERVER_URL:SERVER_PORT/mcp"
-         ]
+         "url": "http://SERVER_URL:SERVER_PORT",
+         "headers": {
+           "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+         }
        }
      }
    }
@@ -80,13 +77,10 @@ The MCP server allows AI agents, including Claude, Gemini, and custom agents, to
    {
      "mcpServers": {
        "nyt-search": {
-         "command": "curl",
-         "args": [
-           "-X", "POST",
-           "-H", "Content-Type: application/json",
-           "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-           "http://SERVER_URL:SERVER_PORT/mcp"
-         ]
+         "url": "http://SERVER_URL:SERVER_PORT",
+         "headers": {
+           "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+         }
        }
      }
    }
@@ -481,13 +475,10 @@ docker run -d --name nyt-mcp -p SERVER_PORT:SERVER_PORT -e MCP_SERVER_PORT="SERV
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "curl",
-      "args": [
-        "-X", "POST",
-        "-H", "Content-Type: application/json",
-        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://SERVER_URL:SERVER_PORT/mcp"
-      ]
+      "url": "http://SERVER_URL:SERVER_PORT",
+      "headers": {
+        "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+      }
     }
   }
 }

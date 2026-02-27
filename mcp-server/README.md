@@ -181,14 +181,10 @@ Add to your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by usin
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "curl",
-      "args": [
-        "-X", "POST",
-        "-H", "Content-Type: application/json",
-        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://SERVER_URL:SERVER_PORT/mcp"
-      ],
-      "env": {}
+      "url": "http://SERVER_URL:SERVER_PORT",
+      "headers": {
+        "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+      }
     }
   }
 }
@@ -202,14 +198,10 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "curl",
-      "args": [
-        "-X", "POST",
-        "-H", "Content-Type: application/json",
-        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://SERVER_URL:SERVER_PORT/message"
-      ],
-      "env": {}
+      "url": "http://SERVER_URL:SERVER_PORT",
+      "headers": {
+        "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+      }
     }
   }
 }

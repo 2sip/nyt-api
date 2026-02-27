@@ -66,13 +66,10 @@ Since the MCP server runs via HTTP, you must provide your NYT API key via the `A
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "curl",
-      "args": [
-        "-X", "POST",
-        "-H", "Content-Type: application/json",
-        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://SERVER_URL:SERVER_PORT/mcp"
-      ]
+      "url": "http://SERVER_URL:SERVER_PORT",
+      "headers": {
+        "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+      }
     }
   }
 }
@@ -83,13 +80,10 @@ Since the MCP server runs via HTTP, you must provide your NYT API key via the `A
 {
   "mcpServers": {
     "nyt-search": {
-      "command": "curl",
-      "args": [
-        "-X", "POST",
-        "-H", "Content-Type: application/json",
-        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://SERVER_URL:SERVER_PORT/mcp"
-      ]
+      "url": "http://SERVER_URL:SERVER_PORT",
+      "headers": {
+        "Authorization": "Bearer YOUR_NYT_API_KEY_HERE"
+      }
     }
   }
 }
@@ -98,7 +92,7 @@ Since the MCP server runs via HTTP, you must provide your NYT API key via the `A
 *Note: In the AI Agent configurations above, `SERVER_URL` should be `http://localhost` if running the container locally, and `SERVER_PORT` defaults to `8888` depending on your `-e MCP_SERVER_PORT` environment variable.*
 
 **For Custom / Bespoke Agents:**
-Integrate the MCP server with your own AI agents using any standard MCP client library (e.g., Python SDK, Typescript SDK, etc.), keeping in mind that your client must connect to the URL where your container is hosted (e.g., `http://SERVER_URL:SERVER_PORT/mcp` or `https://nyt-mcp.yourdomain.com/mcp`) and inject the HTTP header `Authorization: Bearer YOUR_NYT_API_KEY_HERE`.
+Integrate the MCP server with your own AI agents using any standard MCP client library (e.g., Python SDK, Typescript SDK, etc.), keeping in mind that your client must connect to the base URL where your container is hosted (e.g., `http://SERVER_URL:SERVER_PORT` or `https://nyt-mcp.yourdomain.com`) and inject the HTTP header `Authorization: Bearer YOUR_NYT_API_KEY_HERE`.
 
 Restart your agent and ask it to "Find the latest technology news from the NY Times"!
 
