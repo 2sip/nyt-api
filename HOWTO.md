@@ -35,7 +35,7 @@ This guide shows you how to use the NY Times Article Search API through three di
 
 ## Option 1: MCP Server (For AI Agents)
 
-The MCP server allows AI agents like Claude and Gemini to search NY Times articles.
+The MCP server allows AI agents, including Claude, Gemini, and custom agents, to use the NY Times API to perform structured searches and retrieve exact article metadata.
 
 ### Setup
 
