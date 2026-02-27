@@ -44,7 +44,7 @@ The MCP server allows AI agents like Claude and Gemini to search NY Times articl
    **Method A: Docker (Recommended)**
    ```bash
    docker pull ghcr.io/2sip/nyt-api-mcp:latest
-   docker run -d --name nyt-mcp -p 8888:8888 ghcr.io/2sip/nyt-api-mcp:latest
+   docker run -d --name nyt-mcp -p SERVER_PORT:SERVER_PORT -e MCP_SERVER_PORT="SERVER_PORT" ghcr.io/2sip/nyt-api-mcp:latest
    ```
 
    **Method B: Build Locally**
@@ -67,7 +67,7 @@ The MCP server allows AI agents like Claude and Gemini to search NY Times articl
            "-X", "POST",
            "-H", "Content-Type: application/json",
            "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-           "http://localhost:8888/mcp"
+           "http://SERVER_URL:SERVER_PORT/mcp"
          ]
        }
      }
@@ -85,7 +85,7 @@ The MCP server allows AI agents like Claude and Gemini to search NY Times articl
            "-X", "POST",
            "-H", "Content-Type: application/json",
            "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-           "http://localhost:8888/mcp"
+           "http://SERVER_URL:SERVER_PORT/mcp"
          ]
        }
      }
@@ -124,6 +124,9 @@ Environment variables you can set:
 |----------|---------|-------------|
 | `CACHE_SIZE` | 100 | Maximum cached searches |
 | `CACHE_TTL` | 1h | How long to cache results (e.g., "30m", "2h") |
+| `MCP_SERVER_PORT` | 8888 | Port the MCP server binds to |
+
+*Note: In the AI Agent configurations above, `SERVER_URL` is `http://localhost` if running locally, and `SERVER_PORT` is `8888` by default.*
 
 ### Troubleshooting
 
@@ -453,7 +456,7 @@ go run cmd/web/server.go
 **Start MCP Server (Docker)**:
 ```bash
 docker pull ghcr.io/2sip/nyt-api-mcp:latest
-docker run -d --name nyt-mcp -p 8888:8888 ghcr.io/2sip/nyt-api-mcp:latest
+docker run -d --name nyt-mcp -p SERVER_PORT:SERVER_PORT -e MCP_SERVER_PORT="SERVER_PORT" ghcr.io/2sip/nyt-api-mcp:latest
 ```
 
 **Configure Gemini Desktop** (`~/.gemini/mcp.json`):
@@ -466,7 +469,7 @@ docker run -d --name nyt-mcp -p 8888:8888 ghcr.io/2sip/nyt-api-mcp:latest
         "-X", "POST",
         "-H", "Content-Type: application/json",
         "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://localhost:8888/mcp"
+        "http://SERVER_URL:SERVER_PORT/mcp"
       ]
     }
   }
@@ -483,7 +486,7 @@ docker run -d --name nyt-mcp -p 8888:8888 ghcr.io/2sip/nyt-api-mcp:latest
         "-X", "POST",
         "-H", "Content-Type: application/json",
         "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://localhost:8888/mcp"
+        "http://SERVER_URL:SERVER_PORT/mcp"
       ]
     }
   }

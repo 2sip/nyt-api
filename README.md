@@ -51,9 +51,9 @@ The fastest way to use the NYT MCP Server with an AI agent like Claude, Gemini, 
 ```bash
 docker pull ghcr.io/2sip/nyt-api-mcp:latest
 docker run -d --rm \
-  -name nyt-mcp \
-  -p 8888:8888 \
-  -e MCP_SERVER_PORT="8888" \
+  --name nyt-mcp \
+  -p SERVER_PORT:SERVER_PORT \
+  -e MCP_SERVER_PORT="SERVER_PORT" \
   ghcr.io/2sip/nyt-api-mcp:latest
 ```
 
@@ -71,7 +71,7 @@ Since the MCP server runs via HTTP, you must provide your NYT API key via the `A
         "-X", "POST",
         "-H", "Content-Type: application/json",
         "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://localhost:8888/mcp"
+        "http://SERVER_URL:SERVER_PORT/mcp"
       ]
     }
   }
@@ -88,15 +88,17 @@ Since the MCP server runs via HTTP, you must provide your NYT API key via the `A
         "-X", "POST",
         "-H", "Content-Type: application/json",
         "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://localhost:8888/mcp"
+        "http://SERVER_URL:SERVER_PORT/mcp"
       ]
     }
   }
 }
 ```
 
+*Note: In the AI Agent configurations above, `SERVER_URL` should be `http://localhost` if running the container locally, and `SERVER_PORT` defaults to `8888` depending on your `-e MCP_SERVER_PORT` environment variable.*
+
 **For Custom / Bespoke Agents:**
-Integrate the MCP server with your own AI agents using any standard MCP client library (e.g., Python SDK, Typescript SDK, etc.), keeping in mind that your client must connect to the URL where your container is hosted (e.g., `http://localhost:8888/mcp` or `https://nyt-mcp.yourdomain.com/mcp`) and inject the HTTP header `Authorization: Bearer YOUR_NYT_API_KEY_HERE`.
+Integrate the MCP server with your own AI agents using any standard MCP client library (e.g., Python SDK, Typescript SDK, etc.), keeping in mind that your client must connect to the URL where your container is hosted (e.g., `http://SERVER_URL:SERVER_PORT/mcp` or `https://nyt-mcp.yourdomain.com/mcp`) and inject the HTTP header `Authorization: Bearer YOUR_NYT_API_KEY_HERE`.
 
 Restart your agent and ask it to "Find the latest technology news from the NY Times"!
 

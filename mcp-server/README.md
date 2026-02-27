@@ -62,8 +62,8 @@ You can pull and run the pre-built Docker image from the GitHub Container Regist
 ```bash
 docker pull ghcr.io/2sip/nyt-api-mcp:latest
 docker run -d --rm \
-  -p 8888:8888 \
-  -e MCP_SERVER_PORT="8888" \
+  -p SERVER_PORT:SERVER_PORT \
+  -e MCP_SERVER_PORT="SERVER_PORT" \
   ghcr.io/2sip/nyt-api-mcp:latest
 ```
 
@@ -186,7 +186,7 @@ Add to your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by usin
         "-X", "POST",
         "-H", "Content-Type: application/json",
         "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://localhost:8888/mcp"
+        "http://SERVER_URL:SERVER_PORT/mcp"
       ],
       "env": {}
     }
@@ -207,7 +207,7 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
         "-X", "POST",
         "-H", "Content-Type: application/json",
         "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
-        "http://localhost:8888/message"
+        "http://SERVER_URL:SERVER_PORT/message"
       ],
       "env": {}
     }
