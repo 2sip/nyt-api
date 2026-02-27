@@ -173,6 +173,27 @@ Returns server request statistics in JSON format.
 
 ## MCP Client Configuration
 
+### Gemini Desktop
+
+Add to your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by using the `gemini mcp add` command if applicable):
+
+```json
+{
+  "mcpServers": {
+    "nyt-search": {
+      "command": "curl",
+      "args": [
+        "-X", "POST",
+        "-H", "Content-Type: application/json",
+        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
+        "http://localhost:8888/mcp"
+      ],
+      "env": {}
+    }
+  }
+}
+```
+
 ### Claude Desktop
 
 Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/claude_desktop_config.json`):

@@ -450,16 +450,45 @@ go run cmd/web/server.go
 # Open http://localhost:8080
 ```
 
-**Start MCP Server**:
+**Start MCP Server (Docker)**:
 ```bash
-# Build once
-cd mcp-server
-go build -o nyt-mcp-server
-
-# Configure Gemini/Claude Desktop JSON
-# Restart the Desktop app
+docker pull ghcr.io/2sip/nyt-api-mcp:latest
+docker run -d --name nyt-mcp -p 8888:8888 ghcr.io/2sip/nyt-api-mcp:latest
 ```
 
+**Configure Gemini Desktop** (`~/.gemini/mcp.json`):
+```json
+{
+  "mcpServers": {
+    "nyt-search": {
+      "command": "curl",
+      "args": [
+        "-X", "POST",
+        "-H", "Content-Type: application/json",
+        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
+        "http://localhost:8888/mcp"
+      ]
+    }
+  }
+}
+```
+
+**Configure Claude Desktop** (`claude_desktop_config.json`):
+```json
+{
+  "mcpServers": {
+    "nyt-search": {
+      "command": "curl",
+      "args": [
+        "-X", "POST",
+        "-H", "Content-Type: application/json",
+        "-H", "Authorization: Bearer YOUR_NYT_API_KEY_HERE",
+        "http://localhost:8888/mcp"
+      ]
+    }
+  }
+}
+```
 **Run CLI**:
 ```bash
 export NYT_API_KEY="your-key"
