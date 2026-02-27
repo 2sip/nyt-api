@@ -33,9 +33,9 @@ This guide shows you how to use the NY Times Article Search API through three di
 3. Create an app and get your API key
 4. Free tier: 10 requests/minute, 4000 requests/day
 
-## Option 1: MCP Server (For AI Assistants)
+## Option 1: MCP Server (For AI Agents)
 
-The MCP server allows AI assistants like Claude and Gemini to search NY Times articles.
+The MCP server allows AI agents like Claude and Gemini to search NY Times articles.
 
 ### Setup
 
@@ -54,7 +54,7 @@ The MCP server allows AI assistants like Claude and Gemini to search NY Times ar
    ./nyt-mcp-server
    ```
 
-2. **Configure Your AI Assistant:**
+2. **Configure Your AI Agent:**
 
    **For Gemini Desktop:**
    Edit your Gemini MCP configuration file (e.g., `~/.gemini/mcp.json` or by using the `gemini mcp add` command if applicable):
@@ -92,11 +92,11 @@ The MCP server allows AI assistants like Claude and Gemini to search NY Times ar
    }
    ```
 
-3. **Restart your AI Assistant** (Claude or Gemini).
+3. **Restart your AI Agent** (Claude or Gemini).
 
 ### Usage
 
-Simply ask your AI Assistant to search for articles:
+Simply ask your AI Agent to search for articles:
 
 **Example prompts:**
 - "Search NY Times for recent articles about artificial intelligence"
@@ -127,13 +127,13 @@ Environment variables you can set:
 
 ### Troubleshooting
 
-**Assistant can't find the tool:**
+**Agent can't find the tool:**
 - Restart the desktop app (Claude/Gemini)
 - Check the config file syntax and paths
 
 **Server not responding:**
 - Check the binary exists and is executable
-- Look for error messages in your AI Assistant's logs
+- Look for error messages in your AI Agent's logs
 
 **"NYT API key is required" Error:**
 - Ensure the MCP environment is sending the `Authorization: Bearer <your-api-key>` or `X-NYT-API-Key: <your-api-key>` header with each request. The Global `NYT_API_KEY` environment variable is no longer supported for MCP. 
@@ -389,7 +389,7 @@ All interfaces automatically handle rate limits:
 
 ### MCP Server Not Working
 
-**Problem**: Your AI Assistant can't access NY Times search
+**Problem**: Your AI Agent can't access NY Times search
 
 **Solutions:**
 1. Restart Claude/Gemini Desktop completely

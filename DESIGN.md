@@ -187,7 +187,8 @@ The project is organized into **separate Go modules** for modularity and indepen
 - `get_most_popular`
 - `get_rss`
 - `get_times_wire`
-- `get_top_stories`
+- **Authentication**: Extracts API keys per-request via `Authorization: Bearer` or `X-NYT-API-Key` HTTP headers.
+- **HTTP Streaming**: Starts an HTTP server over port 8888 by default instead of standard MCP `stdio` transport.
 
 ---
 
