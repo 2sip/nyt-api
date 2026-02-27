@@ -22,7 +22,7 @@ THE SOFTWARE.
 
 # NY Times MCP Server & Go Library
 
-An open-source Model Context Protocol (MCP) server designed to supercharge your AI agents (like Claude and Gemini) with direct access to New York Times APIs. Under the hood, this repository also doubles as a standalone Go client library and provides a comprehensive web interface.
+An open-source Model Context Protocol (MCP) server designed to supercharge your AI agents (like Claude, Gemini, or bespoke custom agents you build) with direct access to New York Times APIs. Under the hood, this repository also doubles as a standalone Go client library and provides a comprehensive web interface.
 
 *Note: This is an independent, open-source project and is not officially affiliated with or endorsed by The New York Times. It relies on the public NYT API.*
 
@@ -45,7 +45,7 @@ You will need a free API key from the NY Times Developer Portal.
 
 ## MCP Server Quick Start
 
-The fastest way to use the NYT MCP Server with an AI agent like Claude or Gemini is to use the provided Docker image.
+The fastest way to use the NYT MCP Server with an AI agent like Claude, Gemini, or your own bespoke custom AI agent is to use the provided Docker image.
 
 ### 1. Run the MCP Server Docker Container
 ```bash
@@ -95,7 +95,10 @@ Since the MCP server runs via HTTP, you must provide your NYT API key via the `A
 }
 ```
 
-Restart your assistant and ask it to "Find the latest technology news from the NY Times"!
+**For Custom / Bespoke Agents:**
+Integrate the MCP server with your own AI agents using any standard MCP client library (e.g., Python SDK, Typescript SDK, etc.), keeping in mind that your client must connect to `http://localhost:8888/mcp` and inject the HTTP header `Authorization: Bearer YOUR_NYT_API_KEY_HERE`.
+
+Restart your agent and ask it to "Find the latest technology news from the NY Times"!
 
 > For more detailed instructions, troubleshooting, and local compilation methods, see [HOWTO.md](HOWTO.md) and [mcp-server/README.md](mcp-server/README.md)
 
